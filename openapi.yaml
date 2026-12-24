@@ -3,48 +3,22 @@ info:
   title: Online Shop API
   version: 1.0.0
   description: >-
-    Design-only multi-shop ecommerce REST contract. No backend, database, live payment integration
-    or account is implemented. Host is a placeholder.
+    Backend-only multi-shop API. TypeScript, Express and PostgreSQL. Use Swagger UI for manual
+    testing once the local server runs. All prices and amounts are integer USD cents. Every order
+    groups immutable item snapshots by shop. Checkout does not reserve stock. Only a successful
+    simulated payment reduces stock, atomically across all shops. No external payments.
 
-    Each authenticated request carries credentials. Public and management views are distinct;
-    ownership checks apply to every target and nested identifier, not just route access. Mutations
-    use explicit write models; unknown fields rejected. All persistent resources include timestamps,
-    with server-generated identifiers except the shop design singleton.
 
-    Runtime hypermedia media type application/vnd.online-shop.v1+json: an individual representation
-    contains data, links and actions; collection data contains individually enveloped entries and
-    page metadata. Link rel semantics identify self, collection, profile, shops/products, variants,
-    design, cart/items, orders/shop-orders, payments, cancellations, returns/refunds and next.
-    Action rels indicate available
-    create/update/replace/archive/add-item/remove-item/checkout/cancel/initiate-payment/retry-payment/request-return/approve-return/reject-return/receive-return/complete-return/refund/advance-fulfillment/issue-token/revoke-token
-    actions. href is the actual target, method/content_type/fields/headers describe invocation.
-    Controls are conditional on authorization and resource state; never trust controls as
-    authorization. Client discovers changing targets from links, not preconstructed URI assumptions.
-    Examples illustrate one state and omit actions not relevant there.
-
-    Monetary integer amounts use ISO 4217 minor units. Cart totals can represent multiple
-    currencies; each order is single-currency. Product variant price/stock used at checkout; order
-    item snapshot is immutable. One buyer order groups a ShopOrder per shop. Pending
-    payments/refunds are resources, not confirmation funds have moved. Provider names are enum
-    values only. Provider webhooks, merchant settlements, addresses, shipment tracking, taxes,
-    discounts, password recovery, email verification, and stock reservation timing are out of scope.
-
-    Paging: opaque cursor, limit 1–100, scope-bound sort/filter, stable ID tie-breaker; response
-    lists next link only when applicable. Errors use RFC 9457. Cacheability, ETags, conditional GET
-    and If-Match are explicit. POST retry keys scoped to actor, method, URI and payload. PUT
-    replaces full design; PATCH uses merge patch; DELETE intended effect idempotent even when repeat
-    response differs.
-
-    REST audit: client-server contract; request-local credentials (resource state distinct from
-    conversational session); explicit cacheability; uniform resource interface with representations,
-    self-descriptive messages and runtime hypermedia; no client dependency on internal layers; code
-    on demand optional and not used. An OpenAPI contract alone does not prove runtime compliance.
+    Authenticate with a bearer token. Public and management views differ. Check ownership of all
+    nested resources. Responses use application/vnd.online-shop.v1+json with data, links and
+    authorized actions. Collections include page metadata. Errors use RFC 9457. PUT replaces design
+    or ensures category membership. Use If-Match for edits to versioned resources. Bodyless
+    membership operations do not require a validator.
 servers:
-  - url: https://api.example.com/api/v1
-    description: Placeholder only — no running server
+  - url: /api/v1
+    description: Same origin as Swagger UI (requires Express backend)
 tags:
   - name: Authentication
-  - name: Cancellations
   - name: Carts
   - name: Categories
   - name: Discovery
@@ -52,8 +26,6 @@ tags:
   - name: Payments
   - name: Product Variants
   - name: Products
-  - name: Refunds
-  - name: Returns
   - name: Shop Design
   - name: Shop Orders
   - name: Shops
@@ -67,9 +39,8 @@ paths:
         - Discovery
       summary: Get Entry Point
       operationId: getRoot
-      description: >-
-        Public; authenticated callers also receive authorized entry points. Anonymous response is
-        public cacheable for up to 60 seconds. Authenticated responses are private, no-store.
+      description: Public; authenticated callers also receive authorized entry points. Anonymous response
+        is public cacheable for up to 60 seconds. Authenticated responses are private, no-store.
       security:
         - {}
         - bearerAuth: []
@@ -199,8 +170,8 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   name: Narek
                   surname: Sargsyan
                   email: narek@example.com
@@ -235,9 +206,8 @@ paths:
         - Authentication
       summary: Issue or refresh access and refresh tokens
       operationId: postAuthTokens
-      description: >-
-        Public. No account required. Domain rule: 400 invalid grant (generic error, no account
-        enumeration).
+      description: 'Public. No account required. Domain rule: 400 invalid grant (generic error, no account
+        enumeration).'
       security: []
       x-access-policy: Public. No account required.
       requestBody:
@@ -308,10 +278,9 @@ paths:
         - Authentication
       summary: Revoke current token grant
       operationId: deleteAuthTokensCurrent
-      description: >-
-        Authenticated current user; resource access is restricted to their own data. Domain rule:
-        revokes current access and associated refresh grant; expired/revoked credential may yield
-        401 on retry.
+      description: 'Authenticated current user; resource access is restricted to their own data. Domain
+        rule: revokes current access and associated refresh grant; expired/revoked credential may
+        yield 401 on retry.'
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -364,8 +333,8 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   name: Narek
                   surname: Sargsyan
                   email: narek@example.com
@@ -397,9 +366,8 @@ paths:
         - Users
       summary: Update User Private
       operationId: patchUsersMe
-      description: >-
-        Authenticated current user; resource access is restricted to their own data. Domain rule:
-        409 email conflict.
+      description: 'Authenticated current user; resource access is restricted to their own data. Domain
+        rule: 409 email conflict.'
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -428,8 +396,8 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   name: Narek
                   surname: Sargsyan
                   email: narek@example.com
@@ -471,9 +439,8 @@ paths:
         - Users
       summary: Delete or archive Users
       operationId: deleteUsersMe
-      description: >-
-        Authenticated current user; resource access is restricted to their own data. Domain rule:
-        409 outstanding orders or owned active shop.
+      description: 'Authenticated current user; resource access is restricted to their own data. Domain
+        rule: 409 outstanding orders or owned active shop.'
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -538,12 +505,11 @@ paths:
                 data:
                   - data:
                       id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
+                      created_at: 2026-12-19T12:00:00Z
+                      updated_at: 2026-12-19T12:00:00Z
                       title: Example shop
                       description: Example description
                       slug: example-shop
-                      currency: AMD
                       status: active
                       owner_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                     links:
@@ -583,9 +549,8 @@ paths:
         - Shops
       summary: List Shop Public collection
       operationId: getShops
-      description: >-
-        Public. No account required. Anonymous response is public cacheable for up to 60 seconds.
-        Authenticated responses are private, no-store.
+      description: Public. No account required. Anonymous response is public cacheable for up to 60
+        seconds. Authenticated responses are private, no-store.
       security: []
       x-access-policy: Public. No account required.
       parameters:
@@ -594,7 +559,6 @@ paths:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/SortShop'
         - $ref: '#/components/parameters/Search'
-        - $ref: '#/components/parameters/Currency'
       responses:
         '200':
           description: Successful response
@@ -613,12 +577,11 @@ paths:
                 data:
                   - data:
                       id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
+                      created_at: 2026-12-19T12:00:00Z
+                      updated_at: 2026-12-19T12:00:00Z
                       title: Example shop
                       description: Example description
                       slug: example-shop
-                      currency: AMD
                       status: active
                     links:
                       - rel: self
@@ -660,9 +623,8 @@ paths:
         - Shops
       summary: Create Shop Owner
       operationId: postShops
-      description: >-
-        Authenticated current user; resource access is restricted to their own data. Domain rule:
-        409 slug conflict.
+      description: 'Authenticated current user; resource access is restricted to their own data. Domain
+        rule: 409 slug conflict.'
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -675,7 +637,6 @@ paths:
             example:
               title: Example shop
               slug: example-shop
-              currency: AMD
       responses:
         '201':
           description: Resource created
@@ -697,12 +658,11 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   title: Example shop
                   description: Example description
                   slug: example-shop
-                  currency: AMD
                   status: inactive
                   owner_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                 links:
@@ -740,10 +700,9 @@ paths:
         - Shops
       summary: Get Shop
       operationId: getShopsShopId
-      description: >-
-        Public published representation by default; view=manage requires owner of the target shop.
-        Domain rule: 404 nonpublic without manage. Anonymous response is public cacheable for up to
-        60 seconds. Authenticated responses are private, no-store.
+      description: 'Public published representation by default; view=manage requires owner of the target
+        shop. Domain rule: 404 nonpublic without manage. Anonymous response is public cacheable for
+        up to 60 seconds. Authenticated responses are private, no-store.'
       security:
         - {}
         - bearerAuth: []
@@ -769,12 +728,11 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   title: Example shop
                   description: Example description
                   slug: example-shop
-                  currency: AMD
                   status: active
                 links:
                   - rel: self
@@ -842,12 +800,11 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   title: Example shop
                   description: Example description
                   slug: example-shop
-                  currency: AMD
                   status: active
                   owner_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                 links:
@@ -888,9 +845,8 @@ paths:
         - Shops
       summary: Delete or archive Shops
       operationId: deleteShopsShopId
-      description: >-
-        Authenticated owner of the target shop. Domain rule: 409 unresolved orders/returns.
-        Archive/remove from public catalog; historical order snapshots preserved.
+      description: 'Authenticated owner of the target shop. Domain rule: 409 unresolved orders.
+        Archive/remove from public catalog; historical order snapshots preserved.'
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the target shop.
@@ -933,10 +889,9 @@ paths:
         - Shop Design
       summary: Get Shop Design
       operationId: getShopsShopIdDesign
-      description: >-
-        Public published representation by default; view=manage requires owner of the target shop.
-        Anonymous response is public cacheable for up to 60 seconds. Authenticated responses are
-        private, no-store.
+      description: Public published representation by default; view=manage requires owner of the target
+        shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
+        are private, no-store.
       security:
         - {}
         - bearerAuth: []
@@ -962,8 +917,8 @@ paths:
               example:
                 data:
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   theme_type: light
                   font_family: Inter
                   font_size: 16
@@ -1045,8 +1000,8 @@ paths:
               example:
                 data:
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   theme_type: light
                   font_family: Inter
                   font_size: 16
@@ -1124,8 +1079,8 @@ paths:
               example:
                 data:
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   theme_type: light
                   font_family: Inter
                   font_size: 16
@@ -1174,9 +1129,8 @@ paths:
         - Products
       summary: List Product collection
       operationId: getProducts
-      description: >-
-        Public. No account required. Anonymous response is public cacheable for up to 60 seconds.
-        Authenticated responses are private, no-store.
+      description: Public. No account required. Anonymous response is public cacheable for up to 60
+        seconds. Authenticated responses are private, no-store.
       security: []
       x-access-policy: Public. No account required.
       parameters:
@@ -1185,7 +1139,6 @@ paths:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/SortProduct'
         - $ref: '#/components/parameters/Search'
-        - $ref: '#/components/parameters/Currency'
         - $ref: '#/components/parameters/CategoryFilter'
         - $ref: '#/components/parameters/MinPrice'
         - $ref: '#/components/parameters/MaxPrice'
@@ -1209,24 +1162,25 @@ paths:
                 data:
                   - data:
                       id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
+                      created_at: 2026-12-19T12:00:00Z
+                      updated_at: 2026-12-19T12:00:00Z
                       shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       title: Example shop
                       description: Example description
                       slug: example-shop
                       images: []
-                      category_ids: []
                       status: active
                       is_available: true
                       min_price: 500000
-                      currency: AMD
                     links:
                       - rel: self
                         href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d
                         type: application/vnd.online-shop.v1+json
                       - rel: variants
                         href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/variants
+                        type: application/vnd.online-shop.v1+json
+                      - rel: categories
+                        href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/categories
                         type: application/vnd.online-shop.v1+json
                     actions: []
                 links:
@@ -1259,10 +1213,9 @@ paths:
         - Products
       summary: List Product collection
       operationId: getShopsShopIdProducts
-      description: >-
-        Public published representation by default; view=manage requires owner of the target shop.
-        Anonymous response is public cacheable for up to 60 seconds. Authenticated responses are
-        private, no-store.
+      description: Public published representation by default; view=manage requires owner of the target
+        shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
+        are private, no-store.
       security:
         - {}
         - bearerAuth: []
@@ -1275,7 +1228,6 @@ paths:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/SortProduct'
         - $ref: '#/components/parameters/Search'
-        - $ref: '#/components/parameters/Currency'
         - $ref: '#/components/parameters/CategoryFilter'
         - $ref: '#/components/parameters/MinPrice'
         - $ref: '#/components/parameters/MaxPrice'
@@ -1299,24 +1251,25 @@ paths:
                 data:
                   - data:
                       id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
+                      created_at: 2026-12-19T12:00:00Z
+                      updated_at: 2026-12-19T12:00:00Z
                       shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       title: Example shop
                       description: Example description
                       slug: example-shop
                       images: []
-                      category_ids: []
                       status: active
                       is_available: true
                       min_price: 500000
-                      currency: AMD
                     links:
                       - rel: self
                         href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d
                         type: application/vnd.online-shop.v1+json
                       - rel: variants
                         href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/variants
+                        type: application/vnd.online-shop.v1+json
+                      - rel: categories
+                        href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/categories
                         type: application/vnd.online-shop.v1+json
                     actions: []
                 links:
@@ -1395,24 +1348,25 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   title: Example shop
                   description: Example description
                   slug: example-shop
                   images: []
-                  category_ids: []
                   status: draft
                   is_available: true
                   min_price: 500000
-                  currency: AMD
                 links:
                   - rel: self
                     href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d
                     type: application/vnd.online-shop.v1+json
                   - rel: variants
                     href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/variants
+                    type: application/vnd.online-shop.v1+json
+                  - rel: categories
+                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/categories
                     type: application/vnd.online-shop.v1+json
                 actions: []
         '400':
@@ -1445,10 +1399,9 @@ paths:
         - Products
       summary: Get Product
       operationId: getProductsProductId
-      description: >-
-        Public published representation by default; view=manage requires owner of the target shop.
-        Anonymous response is public cacheable for up to 60 seconds. Authenticated responses are
-        private, no-store.
+      description: Public published representation by default; view=manage requires owner of the target
+        shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
+        are private, no-store.
       security:
         - {}
         - bearerAuth: []
@@ -1474,24 +1427,25 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   title: Example shop
                   description: Example description
                   slug: example-shop
                   images: []
-                  category_ids: []
                   status: active
                   is_available: true
                   min_price: 500000
-                  currency: AMD
                 links:
                   - rel: self
                     href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d
                     type: application/vnd.online-shop.v1+json
                   - rel: variants
                     href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/variants
+                    type: application/vnd.online-shop.v1+json
+                  - rel: categories
+                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/categories
                     type: application/vnd.online-shop.v1+json
                 actions: []
         '304':
@@ -1549,24 +1503,25 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   title: Example shop
                   description: Example description
                   slug: example-shop
                   images: []
-                  category_ids: []
                   status: draft
                   is_available: true
                   min_price: 500000
-                  currency: AMD
                 links:
                   - rel: self
                     href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d
                     type: application/vnd.online-shop.v1+json
                   - rel: variants
                     href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/variants
+                    type: application/vnd.online-shop.v1+json
+                  - rel: categories
+                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/categories
                     type: application/vnd.online-shop.v1+json
                 actions: []
         '400':
@@ -1602,9 +1557,8 @@ paths:
         - Products
       summary: Delete or archive Products
       operationId: deleteProductsProductId
-      description: >-
-        Authenticated owner of the target shop. Domain rule: archive, history retained.
-        Archive/remove from public catalog; historical order snapshots preserved.
+      description: 'Authenticated owner of the target shop. Domain rule: archive, history retained.
+        Archive/remove from public catalog; historical order snapshots preserved.'
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the target shop.
@@ -1645,10 +1599,9 @@ paths:
         - Product Variants
       summary: List Product Variant collection
       operationId: getProductsProductIdVariants
-      description: >-
-        Public published representation by default; view=manage requires owner of the target shop.
-        Anonymous response is public cacheable for up to 60 seconds. Authenticated responses are
-        private, no-store.
+      description: Public published representation by default; view=manage requires owner of the target
+        shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
+        are private, no-store.
       security:
         - {}
         - bearerAuth: []
@@ -1679,14 +1632,13 @@ paths:
                 data:
                   - data:
                       id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
+                      created_at: 2026-12-19T12:00:00Z
+                      updated_at: 2026-12-19T12:00:00Z
                       product_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       attributes:
                         color: black
                         size: XL
                       price: 500000
-                      currency: AMD
                       is_available: true
                     links:
                       - rel: self
@@ -1766,14 +1718,13 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   product_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   attributes:
                     color: black
                     size: XL
                   price: 500000
-                  currency: AMD
                   is_available: true
                   sku: SHIRT-BLK-XL
                   qty: 1
@@ -1812,10 +1763,9 @@ paths:
         - Product Variants
       summary: Get Product Variant
       operationId: getVariantsVariantId
-      description: >-
-        Public published representation by default; view=manage requires owner of the target shop.
-        Anonymous response is public cacheable for up to 60 seconds. Authenticated responses are
-        private, no-store.
+      description: Public published representation by default; view=manage requires owner of the target
+        shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
+        are private, no-store.
       security:
         - {}
         - bearerAuth: []
@@ -1841,14 +1791,13 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   product_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   attributes:
                     color: black
                     size: XL
                   price: 500000
-                  currency: AMD
                   is_available: true
                 links:
                   - rel: self
@@ -1910,14 +1859,13 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   product_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   attributes:
                     color: black
                     size: XL
                   price: 500000
-                  currency: AMD
                   is_available: true
                   sku: SHIRT-BLK-XL
                   qty: 1
@@ -2002,10 +1950,9 @@ paths:
         - Categories
       summary: List Category collection
       operationId: getShopsShopIdCategories
-      description: >-
-        Public published representation by default; view=manage requires owner of the target shop.
-        Anonymous response is public cacheable for up to 60 seconds. Authenticated responses are
-        private, no-store.
+      description: Public published representation by default; view=manage requires owner of the target
+        shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
+        are private, no-store.
       security:
         - {}
         - bearerAuth: []
@@ -2036,8 +1983,8 @@ paths:
                 data:
                   - data:
                       id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
+                      created_at: 2026-12-19T12:00:00Z
+                      updated_at: 2026-12-19T12:00:00Z
                       shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       name: Narek
                       slug: example-shop
@@ -2116,8 +2063,8 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   name: Narek
                   slug: example-shop
@@ -2157,10 +2104,9 @@ paths:
         - Categories
       summary: Get Category
       operationId: getCategoriesCategoryId
-      description: >-
-        Public published representation by default; view=manage requires owner of the target shop.
-        Anonymous response is public cacheable for up to 60 seconds. Authenticated responses are
-        private, no-store.
+      description: Public published representation by default; view=manage requires owner of the target
+        shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
+        are private, no-store.
       security:
         - {}
         - bearerAuth: []
@@ -2186,8 +2132,8 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   name: Narek
                   slug: example-shop
@@ -2252,8 +2198,8 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   name: Narek
                   slug: example-shop
@@ -2339,10 +2285,9 @@ paths:
         - Products
       summary: List Product collection
       operationId: getCategoriesCategoryIdProducts
-      description: >-
-        Public published representation by default; view=manage requires owner of the target shop.
-        Anonymous response is public cacheable for up to 60 seconds. Authenticated responses are
-        private, no-store.
+      description: Public published representation by default; view=manage requires owner of the target
+        shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
+        are private, no-store.
       security:
         - {}
         - bearerAuth: []
@@ -2355,7 +2300,6 @@ paths:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/SortProduct'
         - $ref: '#/components/parameters/Search'
-        - $ref: '#/components/parameters/Currency'
         - $ref: '#/components/parameters/CategoryFilter'
         - $ref: '#/components/parameters/MinPrice'
         - $ref: '#/components/parameters/MaxPrice'
@@ -2378,24 +2322,25 @@ paths:
                 data:
                   - data:
                       id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
+                      created_at: 2026-12-19T12:00:00Z
+                      updated_at: 2026-12-19T12:00:00Z
                       shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       title: Example shop
                       description: Example description
                       slug: example-shop
                       images: []
-                      category_ids: []
                       status: active
                       is_available: true
                       min_price: 500000
-                      currency: AMD
                     links:
                       - rel: self
                         href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d
                         type: application/vnd.online-shop.v1+json
                       - rel: variants
                         href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/variants
+                        type: application/vnd.online-shop.v1+json
+                      - rel: categories
+                        href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/categories
                         type: application/vnd.online-shop.v1+json
                     actions: []
                 links:
@@ -2451,14 +2396,12 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   user_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   items_count: 1
-                  totals:
-                    - amount: 500000
-                      currency: AMD
                   version: cart-version-1
+                  total_amount: 500000
                 links:
                   - rel: self
                     href: /api/v1/users/me/cart
@@ -2528,8 +2471,8 @@ paths:
                 data:
                   - data:
                       id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
+                      created_at: 2026-12-19T12:00:00Z
+                      updated_at: 2026-12-19T12:00:00Z
                       cart_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       product_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       variant_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -2537,7 +2480,6 @@ paths:
                       qty: 1
                       unit_price: 500000
                       amount: 500000
-                      currency: AMD
                       is_available: true
                     links:
                       - rel: self
@@ -2575,9 +2517,8 @@ paths:
         - Carts
       summary: Create Cart Item
       operationId: postUsersMeCartItems
-      description: >-
-        Authenticated current user; resource access is restricted to their own data. Domain rule:
-        409 duplicate/unavailable.
+      description: 'Authenticated current user; resource access is restricted to their own data. Domain
+        rule: 409 duplicate/unavailable.'
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -2613,8 +2554,8 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   cart_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   product_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   variant_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -2622,7 +2563,6 @@ paths:
                   qty: 1
                   unit_price: 500000
                   amount: 500000
-                  currency: AMD
                   is_available: true
                 links:
                   - rel: self
@@ -2680,8 +2620,8 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   cart_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   product_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   variant_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -2689,7 +2629,6 @@ paths:
                   qty: 1
                   unit_price: 500000
                   amount: 500000
-                  currency: AMD
                   is_available: true
                 links:
                   - rel: self
@@ -2719,9 +2658,8 @@ paths:
         - Carts
       summary: Update Cart Item
       operationId: patchUsersMeCartItemsItemId
-      description: >-
-        Authenticated current user; resource access is restricted to their own data. Domain rule:
-        409 stock/availability.
+      description: 'Authenticated current user; resource access is restricted to their own data. Domain
+        rule: 409 stock/availability.'
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -2751,8 +2689,8 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   cart_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   product_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   variant_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -2760,7 +2698,6 @@ paths:
                   qty: 1
                   unit_price: 500000
                   amount: 500000
-                  currency: AMD
                   is_available: true
                 links:
                   - rel: self
@@ -2866,12 +2803,11 @@ paths:
                 data:
                   - data:
                       id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
+                      created_at: 2026-12-19T12:00:00Z
+                      updated_at: 2026-12-19T12:00:00Z
                       user_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       status: pending
                       total_amount: 500000
-                      currency: AMD
                       payment_status: unpaid
                     links:
                       - rel: self
@@ -2884,27 +2820,8 @@ paths:
                       - rel: initiate-payment
                         href: /api/v1/orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/payments
                         method: POST
-                        content_type: application/json
-                        fields:
-                          - name: provider
-                            type: string
-                            required: true
-                            enum:
-                              - stripe
-                              - paypal
-                              - ameriabank
-                        headers:
-                          - name: Idempotency-Key
-                            required: true
-                            description: Unique key for retries.
-                      - rel: cancel
-                        href: /api/v1/orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/cancellations
-                        method: POST
-                        content_type: application/json
-                        fields:
-                          - name: reason
-                            type: string
-                            required: true
+                        content_type: null
+                        fields: []
                         headers:
                           - name: Idempotency-Key
                             required: true
@@ -2940,11 +2857,9 @@ paths:
         - Orders
       summary: Create Order
       operationId: postOrders
-      description: >-
-        Authenticated current user; resource access is restricted to their own data. Domain rule:
-        409 stale cart version, availability or currency mismatch. One currency, matching cart
-        version, selected items only. Atomic order and shop-order creation; selected items removed.
-        Price and totals are calculated; stale quotes or unavailable items return 409.
+      description: Buyer only. Check cart_version, selected items, availability and prices. On conflict
+        respond 409. Atomically create the order, split by shop, snapshot items and remove selected
+        cart lines. Stock is unchanged.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -2958,7 +2873,6 @@ paths:
               $ref: '#/components/schemas/OrderCreate'
             example:
               cart_version: cart-version-1
-              currency: AMD
               item_ids:
                 - 59f16047-f943-4ba2-8c98-a6cb436ab45d
       responses:
@@ -2982,12 +2896,11 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   user_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   status: pending
                   total_amount: 500000
-                  currency: AMD
                   payment_status: unpaid
                 links:
                   - rel: self
@@ -3000,27 +2913,8 @@ paths:
                   - rel: initiate-payment
                     href: /api/v1/orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/payments
                     method: POST
-                    content_type: application/json
-                    fields:
-                      - name: provider
-                        type: string
-                        required: true
-                        enum:
-                          - stripe
-                          - paypal
-                          - ameriabank
-                    headers:
-                      - name: Idempotency-Key
-                        required: true
-                        description: Unique key for retries.
-                  - rel: cancel
-                    href: /api/v1/orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/cancellations
-                    method: POST
-                    content_type: application/json
-                    fields:
-                      - name: reason
-                        type: string
-                        required: true
+                    content_type: null
+                    fields: []
                     headers:
                       - name: Idempotency-Key
                         required: true
@@ -3074,12 +2968,11 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   user_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   status: pending
                   total_amount: 500000
-                  currency: AMD
                   payment_status: unpaid
                 links:
                   - rel: self
@@ -3092,27 +2985,8 @@ paths:
                   - rel: initiate-payment
                     href: /api/v1/orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/payments
                     method: POST
-                    content_type: application/json
-                    fields:
-                      - name: provider
-                        type: string
-                        required: true
-                        enum:
-                          - stripe
-                          - paypal
-                          - ameriabank
-                    headers:
-                      - name: Idempotency-Key
-                        required: true
-                        description: Unique key for retries.
-                  - rel: cancel
-                    href: /api/v1/orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/cancellations
-                    method: POST
-                    content_type: application/json
-                    fields:
-                      - name: reason
-                        type: string
-                        required: true
+                    content_type: null
+                    fields: []
                     headers:
                       - name: Idempotency-Key
                         required: true
@@ -3167,30 +3041,17 @@ paths:
                 data:
                   - data:
                       id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
+                      created_at: 2026-12-19T12:00:00Z
+                      updated_at: 2026-12-19T12:00:00Z
                       order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       status: pending
                       subtotal: 500000
-                      currency: AMD
                     links:
                       - rel: self
                         href: /api/v1/shop-orders/59f16047-f943-4ba2-8c98-a6cb436ab45d
                         type: application/vnd.online-shop.v1+json
-                    actions:
-                      - rel: cancel
-                        href: /api/v1/shop-orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/cancellations
-                        method: POST
-                        content_type: application/json
-                        fields:
-                          - name: reason
-                            type: string
-                            required: true
-                        headers:
-                          - name: Idempotency-Key
-                            required: true
-                            description: Unique key for retries.
+                    actions: []
                 links:
                   - rel: self
                     href: /api/v1/orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/shop-orders
@@ -3249,13 +3110,12 @@ paths:
                 data:
                   - data:
                       id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
+                      created_at: 2026-12-19T12:00:00Z
+                      updated_at: 2026-12-19T12:00:00Z
                       order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       status: pending
                       subtotal: 500000
-                      currency: AMD
                     links:
                       - rel: self
                         href: /api/v1/shop-orders/59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -3314,13 +3174,12 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   status: pending
                   subtotal: 500000
-                  currency: AMD
                 links:
                   - rel: self
                     href: /api/v1/shop-orders/59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -3349,10 +3208,9 @@ paths:
         - Shop Orders
       summary: Update Shop Order
       operationId: patchShopOrdersShopOrderId
-      description: >-
-        Authenticated owner of the relevant shop order. Domain rule: 409 invalid transition / unpaid
-        fulfillment. Advance fulfillment only: pending → confirmed → processing → shipped →
-        delivered. Must be paid before fulfillment; no arbitrary cancellation or aggregate changes.
+      description: 'Authenticated owner of the relevant shop order. Domain rule: 409 invalid transition /
+        unpaid fulfillment. Advance fulfillment only: pending → confirmed → processing → shipped →
+        delivered. Must be paid before fulfillment; no direct aggregate changes.'
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the relevant shop order.
@@ -3382,13 +3240,12 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   status: pending
                   subtotal: 500000
-                  currency: AMD
                 links:
                   - rel: self
                     href: /api/v1/shop-orders/59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -3451,8 +3308,8 @@ paths:
                 data:
                   - data:
                       id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
+                      created_at: 2026-12-19T12:00:00Z
+                      updated_at: 2026-12-19T12:00:00Z
                       shop_order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       product_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       variant_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -3463,7 +3320,6 @@ paths:
                       qty: 1
                       unit_price: 500000
                       total_amount: 500000
-                      currency: AMD
                     links:
                       - rel: collection
                         href: /api/v1/shop-orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/items
@@ -3495,390 +3351,23 @@ paths:
           $ref: '#/components/responses/Error500'
         '503':
           $ref: '#/components/responses/Error503'
-  /orders/{orderId}/cancellations:
-    post:
-      tags:
-        - Cancellations
-      summary: Create Cancellation
-      operationId: postOrdersOrderIdCancellations
-      description: >-
-        Authenticated buyer of this order. Domain rule: 409 no cancellable suborders. Buyer may
-        request cancellation only before shipment; whole-order request can yield per-shop outcomes.
-        Paid cancellation does not prove refund.
-      security:
-        - bearerAuth: []
-      x-access-policy: Authenticated buyer of this order.
-      parameters:
-        - $ref: '#/components/parameters/orderId'
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CancellationCreate'
-            example:
-              reason: Requested by customer
-      responses:
-        '201':
-          description: Resource created
-          headers:
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-            Location:
-              schema:
-                type: string
-                format: uri-reference
-              description: URI of newly created resource.
-              example: /api/v1/cancellations/59f16047-f943-4ba2-8c98-a6cb436ab45d
-            ETag:
-              $ref: '#/components/headers/ETag'
-          content:
-            application/vnd.online-shop.v1+json:
-              schema:
-                $ref: '#/components/schemas/CancellationResponse'
-              example:
-                data:
-                  id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
-                  shop_order_id: null
-                  order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  reason: Requested by customer
-                  status: pending
-                  results: []
-                links:
-                  - rel: self
-                    href: /api/v1/cancellations/59f16047-f943-4ba2-8c98-a6cb436ab45d
-                    type: application/vnd.online-shop.v1+json
-                actions: []
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '405':
-          $ref: '#/components/responses/Error405'
-        '406':
-          $ref: '#/components/responses/Error406'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '415':
-          $ref: '#/components/responses/Error415'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-    get:
-      tags:
-        - Cancellations
-      summary: List Cancellation collection
-      operationId: getOrdersOrderIdCancellations
-      description: Authenticated buyer of this order.
-      security:
-        - bearerAuth: []
-      x-access-policy: Authenticated buyer of this order.
-      parameters:
-        - $ref: '#/components/parameters/orderId'
-        - $ref: '#/components/parameters/Limit'
-        - $ref: '#/components/parameters/Cursor'
-        - $ref: '#/components/parameters/SortDefault'
-        - $ref: '#/components/parameters/StatusCancellation'
-        - $ref: '#/components/parameters/CreatedFrom'
-        - $ref: '#/components/parameters/CreatedTo'
-      responses:
-        '200':
-          description: Successful response
-          headers:
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-          content:
-            application/vnd.online-shop.v1+json:
-              schema:
-                $ref: '#/components/schemas/CancellationCollection'
-              example:
-                data:
-                  - data:
-                      id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
-                      shop_order_id: null
-                      order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      reason: Requested by customer
-                      status: pending
-                      results: []
-                    links:
-                      - rel: self
-                        href: /api/v1/cancellations/59f16047-f943-4ba2-8c98-a6cb436ab45d
-                        type: application/vnd.online-shop.v1+json
-                    actions: []
-                links:
-                  - rel: self
-                    href: /api/v1/orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/cancellations
-                    type: application/vnd.online-shop.v1+json
-                actions: []
-                page:
-                  limit: 20
-                  next_cursor: null
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '405':
-          $ref: '#/components/responses/Error405'
-        '406':
-          $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-  /shop-orders/{shopOrderId}/cancellations:
-    post:
-      tags:
-        - Cancellations
-      summary: Create Cancellation
-      operationId: postShopOrdersShopOrderIdCancellations
-      description: >-
-        Authenticated buyer of this order. Domain rule: 409 invalid state. Buyer may request
-        cancellation only before shipment; whole-order request can yield per-shop outcomes. Paid
-        cancellation does not prove refund.
-      security:
-        - bearerAuth: []
-      x-access-policy: Authenticated buyer of this order.
-      parameters:
-        - $ref: '#/components/parameters/shopOrderId'
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CancellationCreate'
-            example:
-              reason: Requested by customer
-      responses:
-        '201':
-          description: Resource created
-          headers:
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-            Location:
-              schema:
-                type: string
-                format: uri-reference
-              description: URI of newly created resource.
-              example: /api/v1/cancellations/59f16047-f943-4ba2-8c98-a6cb436ab45d
-            ETag:
-              $ref: '#/components/headers/ETag'
-          content:
-            application/vnd.online-shop.v1+json:
-              schema:
-                $ref: '#/components/schemas/CancellationResponse'
-              example:
-                data:
-                  id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
-                  shop_order_id: null
-                  order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  reason: Requested by customer
-                  status: pending
-                  results: []
-                links:
-                  - rel: self
-                    href: /api/v1/cancellations/59f16047-f943-4ba2-8c98-a6cb436ab45d
-                    type: application/vnd.online-shop.v1+json
-                actions: []
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '405':
-          $ref: '#/components/responses/Error405'
-        '406':
-          $ref: '#/components/responses/Error406'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '415':
-          $ref: '#/components/responses/Error415'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-    get:
-      tags:
-        - Cancellations
-      summary: List Cancellation collection
-      operationId: getShopOrdersShopOrderIdCancellations
-      description: >-
-        Buyer or owner of the relevant shop order, scoped to that shop. Domain rule: merchant sees
-        only its outcome.
-      security:
-        - bearerAuth: []
-      x-access-policy: Buyer or owner of the relevant shop order, scoped to that shop.
-      parameters:
-        - $ref: '#/components/parameters/shopOrderId'
-        - $ref: '#/components/parameters/Limit'
-        - $ref: '#/components/parameters/Cursor'
-        - $ref: '#/components/parameters/SortDefault'
-        - $ref: '#/components/parameters/StatusCancellation'
-        - $ref: '#/components/parameters/CreatedFrom'
-        - $ref: '#/components/parameters/CreatedTo'
-      responses:
-        '200':
-          description: Successful response
-          headers:
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-          content:
-            application/vnd.online-shop.v1+json:
-              schema:
-                $ref: '#/components/schemas/CancellationCollection'
-              example:
-                data:
-                  - data:
-                      id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
-                      shop_order_id: null
-                      order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      reason: Requested by customer
-                      status: pending
-                      results: []
-                    links:
-                      - rel: self
-                        href: /api/v1/cancellations/59f16047-f943-4ba2-8c98-a6cb436ab45d
-                        type: application/vnd.online-shop.v1+json
-                    actions: []
-                links:
-                  - rel: self
-                    href: /api/v1/shop-orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/cancellations
-                    type: application/vnd.online-shop.v1+json
-                actions: []
-                page:
-                  limit: 20
-                  next_cursor: null
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '405':
-          $ref: '#/components/responses/Error405'
-        '406':
-          $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-  /cancellations/{cancellationId}:
-    get:
-      tags:
-        - Cancellations
-      summary: Get Cancellation
-      operationId: getCancellationsCancellationId
-      description: >-
-        Buyer; merchant may see single-shop cancellation only, scoped to own shop. Domain rule:
-        merchant allowed only single-shop cancellation; global result buyer only.
-      security:
-        - bearerAuth: []
-      x-access-policy: Buyer; merchant may see single-shop cancellation only, scoped to own shop.
-      parameters:
-        - $ref: '#/components/parameters/cancellationId'
-      responses:
-        '200':
-          description: Successful response
-          headers:
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-          content:
-            application/vnd.online-shop.v1+json:
-              schema:
-                $ref: '#/components/schemas/CancellationResponse'
-              example:
-                data:
-                  id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
-                  shop_order_id: null
-                  order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  reason: Requested by customer
-                  status: pending
-                  results: []
-                links:
-                  - rel: self
-                    href: /api/v1/cancellations/59f16047-f943-4ba2-8c98-a6cb436ab45d
-                    type: application/vnd.online-shop.v1+json
-                actions: []
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '405':
-          $ref: '#/components/responses/Error405'
-        '406':
-          $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
   /orders/{orderId}/payments:
     post:
       tags:
         - Payments
-      summary: Create Payment
+      summary: Simulate payment
       operationId: postOrdersOrderIdPayments
-      description: >-
-        Authenticated buyer of this order. Domain rule: 409 not payable / outstanding attempt. One
-        outstanding attempt and one successful full payment; pending resource created immediately.
-        Amount is computed. Provider checkout link may be null; poll GET payment. No payment
-        provider implementation is implied.
+      description: Buyer only. No body. Charge the order total in simulation only. Lock the order and all
+        variants in a PostgreSQL transaction. On success record succeeded, mark paid and decrement
+        all quantities exactly once. Insufficient stock or already paid with a new key gives 409. A
+        failed simulation leaves the order unpaid and stock intact. Replay the original result for
+        identical retries.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated buyer of this order.
       parameters:
         - $ref: '#/components/parameters/orderId'
         - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PaymentCreate'
-            example:
-              provider: stripe
       responses:
         '201':
           description: Resource created
@@ -3900,15 +3389,11 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   amount: 500000
-                  currency: AMD
-                  provider: stripe
-                  status: pending
-                  checkout_url: null
-                  expires_at: null
+                  status: succeeded
                 links:
                   - rel: self
                     href: /api/v1/payments/59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -3928,10 +3413,6 @@ paths:
           $ref: '#/components/responses/Error406'
         '409':
           $ref: '#/components/responses/Error409'
-        '415':
-          $ref: '#/components/responses/Error415'
-        '422':
-          $ref: '#/components/responses/Error422'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -3973,15 +3454,11 @@ paths:
                 data:
                   - data:
                       id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
+                      created_at: 2026-12-19T12:00:00Z
+                      updated_at: 2026-12-19T12:00:00Z
                       order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       amount: 500000
-                      currency: AMD
-                      provider: stripe
-                      status: pending
-                      checkout_url: null
-                      expires_at: null
+                      status: succeeded
                     links:
                       - rel: self
                         href: /api/v1/payments/59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -4042,15 +3519,11 @@ paths:
               example:
                 data:
                   id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
+                  created_at: 2026-12-19T12:00:00Z
+                  updated_at: 2026-12-19T12:00:00Z
                   order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   amount: 500000
-                  currency: AMD
-                  provider: stripe
-                  status: pending
-                  checkout_url: null
-                  expires_at: null
+                  status: succeeded
                 links:
                   - rel: self
                     href: /api/v1/payments/59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -4078,144 +3551,66 @@ paths:
           $ref: '#/components/responses/Error503'
         '504':
           $ref: '#/components/responses/Error504'
-  /shop-orders/{shopOrderId}/returns:
-    post:
-      tags:
-        - Returns
-      summary: Create Return Buyer
-      operationId: postShopOrdersShopOrderIdReturns
-      description: >-
-        Authenticated buyer of this order. Domain rule: 409 unavailable quantity / ineligible
-        status.
-      security:
-        - bearerAuth: []
-      x-access-policy: Authenticated buyer of this order.
-      parameters:
-        - $ref: '#/components/parameters/shopOrderId'
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ReturnCreate'
-            example:
-              items:
-                - order_item_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  qty: 1
-              reason: Requested by customer
-      responses:
-        '201':
-          description: Resource created
-          headers:
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-            Location:
-              schema:
-                type: string
-                format: uri-reference
-              description: URI of newly created resource.
-              example: /api/v1/returns/59f16047-f943-4ba2-8c98-a6cb436ab45d
-            ETag:
-              $ref: '#/components/headers/ETag'
-          content:
-            application/vnd.online-shop.v1+json:
-              schema:
-                $ref: '#/components/schemas/ReturnBuyerResponse'
-              example:
-                data:
-                  id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
-                  shop_order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  items:
-                    - order_item_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      qty: 1
-                  reason: Requested by customer
-                  status: requested
-                  user_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                links:
-                  - rel: self
-                    href: /api/v1/returns/59f16047-f943-4ba2-8c98-a6cb436ab45d
-                    type: application/vnd.online-shop.v1+json
-                actions: []
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '405':
-          $ref: '#/components/responses/Error405'
-        '406':
-          $ref: '#/components/responses/Error406'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '415':
-          $ref: '#/components/responses/Error415'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
+  /products/{productId}/categories:
     get:
       tags:
-        - Returns
-      summary: List Return collection
-      operationId: getShopOrdersShopOrderIdReturns
-      description: Buyer or owner of the relevant shop order, scoped to that shop.
+        - Categories
+      summary: List categories assigned to a product
+      operationId: getProductCategories
+      description: Public published representation by default; view=manage requires owner of the target
+        shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
+        are private, no-store.
       security:
+        - {}
         - bearerAuth: []
-      x-access-policy: Buyer or owner of the relevant shop order, scoped to that shop.
+      x-access-policy: Public published representation by default; view=manage requires owner of the target shop.
       parameters:
-        - $ref: '#/components/parameters/shopOrderId'
+        - $ref: '#/components/parameters/productId'
+        - $ref: '#/components/parameters/IfNoneMatch'
+        - $ref: '#/components/parameters/View'
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
-        - $ref: '#/components/parameters/SortDefault'
-        - $ref: '#/components/parameters/StatusReturn'
-        - $ref: '#/components/parameters/CreatedFrom'
-        - $ref: '#/components/parameters/CreatedTo'
+        - $ref: '#/components/parameters/SortCategory'
+        - $ref: '#/components/parameters/Search'
       responses:
         '200':
           description: Successful response
           headers:
             Cache-Control:
-              $ref: '#/components/headers/CacheControl'
+              $ref: '#/components/headers/PublicCacheControl'
+            Vary:
+              $ref: '#/components/headers/Vary'
+            ETag:
+              $ref: '#/components/headers/ETag'
           content:
             application/vnd.online-shop.v1+json:
               schema:
-                $ref: '#/components/schemas/ReturnCollection'
+                $ref: '#/components/schemas/CategoryCollection'
               example:
                 data:
                   - data:
                       id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
-                      shop_order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      items:
-                        - order_item_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                          qty: 1
-                      reason: Requested by customer
-                      status: requested
-                      user_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
+                      created_at: 2026-12-19T12:00:00Z
+                      updated_at: 2026-12-19T12:00:00Z
+                      shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
+                      name: Narek
+                      slug: example-shop
+                      description: Example description
                     links:
                       - rel: self
-                        href: /api/v1/returns/59f16047-f943-4ba2-8c98-a6cb436ab45d
+                        href: /api/v1/categories/59f16047-f943-4ba2-8c98-a6cb436ab45d
                         type: application/vnd.online-shop.v1+json
                     actions: []
                 links:
                   - rel: self
-                    href: /api/v1/shop-orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/returns
+                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/categories
                     type: application/vnd.online-shop.v1+json
                 actions: []
                 page:
                   limit: 20
                   next_cursor: null
+        '304':
+          $ref: '#/components/responses/NotModified'
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -4234,47 +3629,22 @@ paths:
           $ref: '#/components/responses/Error500'
         '503':
           $ref: '#/components/responses/Error503'
-  /returns/{returnId}:
-    get:
+  /products/{productId}/categories/{categoryId}:
+    put:
       tags:
-        - Returns
-      summary: Get Return
-      operationId: getReturnsReturnId
-      description: Buyer or owner of the relevant shop order, scoped to that shop.
+        - Categories
+      summary: Assign category to product
+      operationId: putProductCategory
+      description: Shop owner only. Both resources must belong to the same shop. Repeating the request has
+        the same effect. No body or If-Match required.
       security:
         - bearerAuth: []
-      x-access-policy: Buyer or owner of the relevant shop order, scoped to that shop.
       parameters:
-        - $ref: '#/components/parameters/returnId'
+        - $ref: '#/components/parameters/productId'
+        - $ref: '#/components/parameters/categoryId'
       responses:
-        '200':
-          description: Successful response
-          headers:
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-            ETag:
-              $ref: '#/components/headers/ETag'
-          content:
-            application/vnd.online-shop.v1+json:
-              schema:
-                $ref: '#/components/schemas/ReturnResponse'
-              example:
-                data:
-                  id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
-                  shop_order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  items:
-                    - order_item_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      qty: 1
-                  reason: Requested by customer
-                  status: requested
-                  user_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                links:
-                  - rel: self
-                    href: /api/v1/returns/59f16047-f943-4ba2-8c98-a6cb436ab45d
-                    type: application/vnd.online-shop.v1+json
-                actions: []
+        '204':
+          description: Membership updated. Both resources are preserved.
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -4285,154 +3655,29 @@ paths:
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
-        '406':
-          $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '503':
-          $ref: '#/components/responses/Error503'
-    patch:
-      tags:
-        - Returns
-      summary: Update Return
-      operationId: patchReturnsReturnId
-      description: >-
-        Authenticated owner of the relevant shop order. Domain rule: 409 invalid transition.
-        Merchant transitions requested→approved/rejected, approved→received, received→completed;
-        reject other transitions.
-      security:
-        - bearerAuth: []
-      x-access-policy: Authenticated owner of the relevant shop order.
-      parameters:
-        - $ref: '#/components/parameters/returnId'
-        - $ref: '#/components/parameters/IfMatch'
-      requestBody:
-        required: true
-        content:
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/ReturnPatch'
-            example:
-              status: approved
-      responses:
-        '200':
-          description: Successful response
-          headers:
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-            ETag:
-              $ref: '#/components/headers/ETag'
-          content:
-            application/vnd.online-shop.v1+json:
-              schema:
-                $ref: '#/components/schemas/ReturnResponse'
-              example:
-                data:
-                  id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
-                  shop_order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  items:
-                    - order_item_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      qty: 1
-                  reason: Requested by customer
-                  status: requested
-                  user_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                links:
-                  - rel: self
-                    href: /api/v1/returns/59f16047-f943-4ba2-8c98-a6cb436ab45d
-                    type: application/vnd.online-shop.v1+json
-                actions: []
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '405':
-          $ref: '#/components/responses/Error405'
-        '406':
-          $ref: '#/components/responses/Error406'
         '409':
           $ref: '#/components/responses/Error409'
-        '412':
-          $ref: '#/components/responses/Error412'
-        '415':
-          $ref: '#/components/responses/Error415'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '428':
-          $ref: '#/components/responses/Error428'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
           $ref: '#/components/responses/Error503'
-  /shop-orders/{shopOrderId}/refunds:
-    post:
+    delete:
       tags:
-        - Refunds
-      summary: Create Refund Merchant
-      operationId: postShopOrdersShopOrderIdRefunds
-      description: >-
-        Authenticated owner of the relevant shop order. Domain rule: 409
-        amount/eligibility/over-refund. Refund only against eligible cancelled/returned items and
-        relevant shop allocation; pending plus succeeded amounts cannot exceed refundable
-        allocation.
+        - Categories
+      summary: Detach category from product
+      operationId: deleteProductCategory
+      description: Shop owner only. Both resources must belong to the same shop. Repeating the request has
+        the same effect. No body or If-Match required.
       security:
         - bearerAuth: []
-      x-access-policy: Authenticated owner of the relevant shop order.
       parameters:
-        - $ref: '#/components/parameters/shopOrderId'
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RefundCreate'
-            example:
-              amount: 500000
-              reason: Requested by customer
+        - $ref: '#/components/parameters/productId'
+        - $ref: '#/components/parameters/categoryId'
       responses:
-        '201':
-          description: Resource created
-          headers:
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-            Location:
-              schema:
-                type: string
-                format: uri-reference
-              description: URI of newly created resource.
-              example: /api/v1/refunds/59f16047-f943-4ba2-8c98-a6cb436ab45d
-            ETag:
-              $ref: '#/components/headers/ETag'
-          content:
-            application/vnd.online-shop.v1+json:
-              schema:
-                $ref: '#/components/schemas/RefundMerchantResponse'
-              example:
-                data:
-                  id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
-                  shop_order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  amount: 500000
-                  currency: AMD
-                  reason: Requested by customer
-                  status: pending
-                  return_id: null
-                links:
-                  - rel: self
-                    href: /api/v1/refunds/59f16047-f943-4ba2-8c98-a6cb436ab45d
-                    type: application/vnd.online-shop.v1+json
-                actions: []
+        '204':
+          description: Membership updated. Both resources are preserved.
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -4443,236 +3688,14 @@ paths:
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
-        '406':
-          $ref: '#/components/responses/Error406'
         '409':
           $ref: '#/components/responses/Error409'
-        '415':
-          $ref: '#/components/responses/Error415'
-        '422':
-          $ref: '#/components/responses/Error422'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
-        '502':
-          $ref: '#/components/responses/Error502'
         '503':
           $ref: '#/components/responses/Error503'
-        '504':
-          $ref: '#/components/responses/Error504'
-    get:
-      tags:
-        - Refunds
-      summary: List Refund collection
-      operationId: getShopOrdersShopOrderIdRefunds
-      description: Buyer or owner of the relevant shop order, scoped to that shop.
-      security:
-        - bearerAuth: []
-      x-access-policy: Buyer or owner of the relevant shop order, scoped to that shop.
-      parameters:
-        - $ref: '#/components/parameters/shopOrderId'
-        - $ref: '#/components/parameters/Limit'
-        - $ref: '#/components/parameters/Cursor'
-        - $ref: '#/components/parameters/SortDefault'
-        - $ref: '#/components/parameters/StatusRefund'
-        - $ref: '#/components/parameters/CreatedFrom'
-        - $ref: '#/components/parameters/CreatedTo'
-      responses:
-        '200':
-          description: Successful response
-          headers:
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-          content:
-            application/vnd.online-shop.v1+json:
-              schema:
-                $ref: '#/components/schemas/RefundCollection'
-              example:
-                data:
-                  - data:
-                      id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
-                      shop_order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      amount: 500000
-                      currency: AMD
-                      reason: Requested by customer
-                      status: pending
-                      return_id: null
-                      payment_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                    links:
-                      - rel: self
-                        href: /api/v1/refunds/59f16047-f943-4ba2-8c98-a6cb436ab45d
-                        type: application/vnd.online-shop.v1+json
-                    actions: []
-                links:
-                  - rel: self
-                    href: /api/v1/shop-orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/refunds
-                    type: application/vnd.online-shop.v1+json
-                actions: []
-                page:
-                  limit: 20
-                  next_cursor: null
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '405':
-          $ref: '#/components/responses/Error405'
-        '406':
-          $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '502':
-          $ref: '#/components/responses/Error502'
-        '503':
-          $ref: '#/components/responses/Error503'
-        '504':
-          $ref: '#/components/responses/Error504'
-  /orders/{orderId}/refunds:
-    get:
-      tags:
-        - Refunds
-      summary: List Refund Buyer collection
-      operationId: getOrdersOrderIdRefunds
-      description: Authenticated buyer of this order.
-      security:
-        - bearerAuth: []
-      x-access-policy: Authenticated buyer of this order.
-      parameters:
-        - $ref: '#/components/parameters/orderId'
-        - $ref: '#/components/parameters/Limit'
-        - $ref: '#/components/parameters/Cursor'
-        - $ref: '#/components/parameters/SortDefault'
-        - $ref: '#/components/parameters/StatusRefund'
-        - $ref: '#/components/parameters/CreatedFrom'
-        - $ref: '#/components/parameters/CreatedTo'
-      responses:
-        '200':
-          description: Successful response
-          headers:
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-          content:
-            application/vnd.online-shop.v1+json:
-              schema:
-                $ref: '#/components/schemas/RefundBuyerCollection'
-              example:
-                data:
-                  - data:
-                      id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      created_at: '2026-12-19T12:00:00Z'
-                      updated_at: '2026-12-19T12:00:00Z'
-                      shop_order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      amount: 500000
-                      currency: AMD
-                      reason: Requested by customer
-                      status: pending
-                      return_id: null
-                      payment_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                    links:
-                      - rel: self
-                        href: /api/v1/refunds/59f16047-f943-4ba2-8c98-a6cb436ab45d
-                        type: application/vnd.online-shop.v1+json
-                    actions: []
-                links:
-                  - rel: self
-                    href: /api/v1/orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/refunds
-                    type: application/vnd.online-shop.v1+json
-                actions: []
-                page:
-                  limit: 20
-                  next_cursor: null
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '405':
-          $ref: '#/components/responses/Error405'
-        '406':
-          $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '502':
-          $ref: '#/components/responses/Error502'
-        '503':
-          $ref: '#/components/responses/Error503'
-        '504':
-          $ref: '#/components/responses/Error504'
-  /refunds/{refundId}:
-    get:
-      tags:
-        - Refunds
-      summary: Get Refund
-      operationId: getRefundsRefundId
-      description: Buyer or owner of the relevant shop order, scoped to that shop.
-      security:
-        - bearerAuth: []
-      x-access-policy: Buyer or owner of the relevant shop order, scoped to that shop.
-      parameters:
-        - $ref: '#/components/parameters/refundId'
-      responses:
-        '200':
-          description: Successful response
-          headers:
-            Cache-Control:
-              $ref: '#/components/headers/CacheControl'
-          content:
-            application/vnd.online-shop.v1+json:
-              schema:
-                $ref: '#/components/schemas/RefundResponse'
-              example:
-                data:
-                  id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  created_at: '2026-12-19T12:00:00Z'
-                  updated_at: '2026-12-19T12:00:00Z'
-                  shop_order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  amount: 500000
-                  currency: AMD
-                  reason: Requested by customer
-                  status: pending
-                  return_id: null
-                  payment_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                links:
-                  - rel: self
-                    href: /api/v1/refunds/59f16047-f943-4ba2-8c98-a6cb436ab45d
-                    type: application/vnd.online-shop.v1+json
-                actions: []
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '405':
-          $ref: '#/components/responses/Error405'
-        '406':
-          $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '500':
-          $ref: '#/components/responses/Error500'
-        '502':
-          $ref: '#/components/responses/Error502'
-        '503':
-          $ref: '#/components/responses/Error503'
-        '504':
-          $ref: '#/components/responses/Error504'
 components:
   securitySchemes:
     bearerAuth:
@@ -4750,13 +3773,6 @@ components:
           maxLength: 100
           pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
           readOnly: true
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
-          readOnly: true
         status:
           type: string
           enum:
@@ -4771,7 +3787,6 @@ components:
         - title
         - description
         - slug
-        - currency
         - status
       additionalProperties: false
     ShopOwner:
@@ -4805,13 +3820,6 @@ components:
           maxLength: 100
           pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
           readOnly: true
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
-          readOnly: true
         status:
           type: string
           enum:
@@ -4830,7 +3838,6 @@ components:
         - title
         - description
         - slug
-        - currency
         - status
         - owner_id
       additionalProperties: false
@@ -4976,15 +3983,6 @@ components:
           maxItems: 10
           uniqueItems: true
           readOnly: true
-        category_ids:
-          type: array
-          items:
-            type: string
-            format: uuid
-          minItems: 0
-          maxItems: 50
-          uniqueItems: true
-          readOnly: true
         status:
           type: string
           enum:
@@ -5002,13 +4000,6 @@ components:
               maximum: 9007199254740991
             - type: 'null'
           readOnly: true
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
-          readOnly: true
       required:
         - id
         - created_at
@@ -5018,15 +4009,12 @@ components:
         - description
         - slug
         - images
-        - category_ids
         - status
         - is_available
         - min_price
-        - currency
       additionalProperties: false
-      description: >-
-        Public responses expose only published products. Management view exposes drafts and archived
-        products of the caller.
+      description: Public responses expose only published products. Management view exposes drafts and
+        archived products of the caller.
     ProductVariantPublic:
       type: object
       properties:
@@ -5063,13 +4051,6 @@ components:
           minimum: 0
           maximum: 9007199254740991
           readOnly: true
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
-          readOnly: true
         is_available:
           type: boolean
           readOnly: true
@@ -5080,7 +4061,6 @@ components:
         - product_id
         - attributes
         - price
-        - currency
         - is_available
       additionalProperties: false
     ProductVariantOwner:
@@ -5119,13 +4099,6 @@ components:
           minimum: 0
           maximum: 9007199254740991
           readOnly: true
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
-          readOnly: true
         is_available:
           type: boolean
           readOnly: true
@@ -5146,7 +4119,6 @@ components:
         - product_id
         - attributes
         - price
-        - currency
         - is_available
         - sku
         - qty
@@ -5199,23 +4171,6 @@ components:
         - slug
         - description
       additionalProperties: false
-    MoneyTotal:
-      type: object
-      properties:
-        amount:
-          type: integer
-          minimum: 0
-          maximum: 9007199254740991
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
-      required:
-        - amount
-        - currency
-      additionalProperties: false
     Cart:
       type: object
       properties:
@@ -5240,16 +4195,15 @@ components:
           minimum: 0
           maximum: 9007199254740991
           readOnly: true
-        totals:
-          type: array
-          items:
-            $ref: '#/components/schemas/MoneyTotal'
-          minItems: 0
-          readOnly: true
         version:
           type: string
           minLength: 1
           maxLength: 128
+          readOnly: true
+        total_amount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
           readOnly: true
       required:
         - id
@@ -5257,8 +4211,8 @@ components:
         - updated_at
         - user_id
         - items_count
-        - totals
         - version
+        - total_amount
       additionalProperties: false
     CartItem:
       type: object
@@ -5306,13 +4260,6 @@ components:
           minimum: 0
           maximum: 9007199254740991
           readOnly: true
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
-          readOnly: true
         is_available:
           type: boolean
           readOnly: true
@@ -5327,7 +4274,6 @@ components:
         - qty
         - unit_price
         - amount
-        - currency
         - is_available
       additionalProperties: false
     Order:
@@ -5357,29 +4303,17 @@ components:
             - processing
             - partially_completed
             - completed
-            - partially_cancelled
-            - cancelled
           readOnly: true
         total_amount:
           type: integer
           minimum: 0
           maximum: 9007199254740991
           readOnly: true
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
-          readOnly: true
         payment_status:
           type: string
           enum:
             - unpaid
-            - pending
             - paid
-            - partially_refunded
-            - refunded
           readOnly: true
       required:
         - id
@@ -5388,7 +4322,6 @@ components:
         - user_id
         - status
         - total_amount
-        - currency
         - payment_status
       additionalProperties: false
     ShopOrder:
@@ -5422,19 +4355,11 @@ components:
             - processing
             - shipped
             - delivered
-            - cancelled
           readOnly: true
         subtotal:
           type: integer
           minimum: 0
           maximum: 9007199254740991
-          readOnly: true
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
           readOnly: true
       required:
         - id
@@ -5444,7 +4369,6 @@ components:
         - shop_id
         - status
         - subtotal
-        - currency
       additionalProperties: false
     OrderItem:
       type: object
@@ -5505,13 +4429,6 @@ components:
           minimum: 0
           maximum: 9007199254740991
           readOnly: true
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
-          readOnly: true
       required:
         - id
         - created_at
@@ -5524,7 +4441,6 @@ components:
         - qty
         - unit_price
         - total_amount
-        - currency
       additionalProperties: false
     Payment:
       type: object
@@ -5550,41 +4466,11 @@ components:
           minimum: 0
           maximum: 9007199254740991
           readOnly: true
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
-          readOnly: true
-        provider:
-          type: string
-          enum:
-            - stripe
-            - paypal
-            - ameriabank
-          readOnly: true
         status:
           type: string
           enum:
-            - pending
-            - processing
             - succeeded
             - failed
-            - cancelled
-          readOnly: true
-        checkout_url:
-          anyOf:
-            - type: string
-              format: uri
-              pattern: ^https://
-            - type: 'null'
-          readOnly: true
-        expires_at:
-          anyOf:
-            - type: string
-              format: date-time
-            - type: 'null'
           readOnly: true
       required:
         - id
@@ -5592,336 +4478,8 @@ components:
         - updated_at
         - order_id
         - amount
-        - currency
-        - provider
-        - status
-        - checkout_url
-        - expires_at
-      additionalProperties: false
-    RefundMerchant:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-        shop_order_id:
-          type: string
-          format: uuid
-          readOnly: true
-        amount:
-          type: integer
-          minimum: 0
-          maximum: 9007199254740991
-          readOnly: true
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
-          readOnly: true
-        reason:
-          type: string
-          minLength: 1
-          maxLength: 500
-          readOnly: true
-        status:
-          type: string
-          enum:
-            - pending
-            - succeeded
-            - failed
-          readOnly: true
-        return_id:
-          anyOf:
-            - type: string
-              format: uuid
-            - type: 'null'
-          readOnly: true
-      required:
-        - id
-        - created_at
-        - updated_at
-        - shop_order_id
-        - amount
-        - currency
-        - reason
-        - status
-        - return_id
-      additionalProperties: false
-    RefundBuyer:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-        shop_order_id:
-          type: string
-          format: uuid
-          readOnly: true
-        amount:
-          type: integer
-          minimum: 0
-          maximum: 9007199254740991
-          readOnly: true
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
-          readOnly: true
-        reason:
-          type: string
-          minLength: 1
-          maxLength: 500
-          readOnly: true
-        status:
-          type: string
-          enum:
-            - pending
-            - succeeded
-            - failed
-          readOnly: true
-        return_id:
-          anyOf:
-            - type: string
-              format: uuid
-            - type: 'null'
-          readOnly: true
-        payment_id:
-          type: string
-          format: uuid
-          readOnly: true
-      required:
-        - id
-        - created_at
-        - updated_at
-        - shop_order_id
-        - amount
-        - currency
-        - reason
-        - status
-        - return_id
-        - payment_id
-      additionalProperties: false
-    Refund:
-      oneOf:
-        - $ref: '#/components/schemas/RefundBuyer'
-        - $ref: '#/components/schemas/RefundMerchant'
-    ReturnItem:
-      type: object
-      properties:
-        order_item_id:
-          type: string
-          format: uuid
-        qty:
-          type: integer
-          minimum: 1
-          maximum: 999
-      required:
-        - order_item_id
-        - qty
-      additionalProperties: false
-    ReturnMerchant:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-        shop_order_id:
-          type: string
-          format: uuid
-          readOnly: true
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/ReturnItem'
-          minItems: 1
-          maxItems: 100
-          uniqueItems: true
-          readOnly: true
-        reason:
-          type: string
-          minLength: 1
-          maxLength: 500
-          readOnly: true
-        status:
-          type: string
-          enum:
-            - requested
-            - approved
-            - rejected
-            - received
-            - completed
-          readOnly: true
-      required:
-        - id
-        - created_at
-        - updated_at
-        - shop_order_id
-        - items
-        - reason
         - status
       additionalProperties: false
-    ReturnBuyer:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-        shop_order_id:
-          type: string
-          format: uuid
-          readOnly: true
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/ReturnItem'
-          minItems: 1
-          maxItems: 100
-          uniqueItems: true
-          readOnly: true
-        reason:
-          type: string
-          minLength: 1
-          maxLength: 500
-          readOnly: true
-        status:
-          type: string
-          enum:
-            - requested
-            - approved
-            - rejected
-            - received
-            - completed
-          readOnly: true
-        user_id:
-          type: string
-          format: uuid
-          readOnly: true
-      required:
-        - id
-        - created_at
-        - updated_at
-        - shop_order_id
-        - items
-        - reason
-        - status
-        - user_id
-      additionalProperties: false
-    Return:
-      oneOf:
-        - $ref: '#/components/schemas/ReturnBuyer'
-        - $ref: '#/components/schemas/ReturnMerchant'
-    CancellationOutcome:
-      type: object
-      properties:
-        shop_order_id:
-          type: string
-          format: uuid
-        status:
-          type: string
-          enum:
-            - pending
-            - succeeded
-            - rejected
-      required:
-        - shop_order_id
-        - status
-      additionalProperties: false
-    Cancellation:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
-        shop_order_id:
-          anyOf:
-            - type: string
-              format: uuid
-            - type: 'null'
-          readOnly: true
-        order_id:
-          type: string
-          format: uuid
-          readOnly: true
-        reason:
-          type: string
-          minLength: 1
-          maxLength: 500
-          readOnly: true
-        status:
-          type: string
-          enum:
-            - pending
-            - succeeded
-            - rejected
-          readOnly: true
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/CancellationOutcome'
-          minItems: 0
-          readOnly: true
-      required:
-        - id
-        - created_at
-        - updated_at
-        - shop_order_id
-        - order_id
-        - reason
-        - status
-        - results
-      additionalProperties: false
-      description: >-
-        Whole-order cancellations may have per-shop outcomes. Merchant view contains only relevant
-        shop outcome.
     EntryPoint:
       type: object
       properties: {}
@@ -6063,12 +4621,6 @@ components:
           minLength: 1
           maxLength: 100
           pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
         description:
           type: string
           minLength: 0
@@ -6076,7 +4628,6 @@ components:
       required:
         - title
         - slug
-        - currency
       additionalProperties: false
     ShopPatch:
       type: object
@@ -6315,14 +4866,6 @@ components:
           minItems: 0
           maxItems: 10
           uniqueItems: true
-        category_ids:
-          type: array
-          items:
-            type: string
-            format: uuid
-          minItems: 0
-          maxItems: 50
-          uniqueItems: true
         initial_variant:
           $ref: '#/components/schemas/VariantCreate'
       required:
@@ -6354,14 +4897,6 @@ components:
             pattern: ^https://
           minItems: 0
           maxItems: 10
-          uniqueItems: true
-        category_ids:
-          type: array
-          items:
-            type: string
-            format: uuid
-          minItems: 0
-          maxItems: 50
           uniqueItems: true
         status:
           type: string
@@ -6443,12 +4978,6 @@ components:
           type: string
           minLength: 1
           maxLength: 128
-        currency:
-          type: string
-          minLength: 3
-          maxLength: 3
-          pattern: ^[A-Z]{3}$
-          description: ISO 4217 currency code; supported codes determined by shop/provider.
         item_ids:
           type: array
           items:
@@ -6459,20 +4988,7 @@ components:
           uniqueItems: true
       required:
         - cart_version
-        - currency
         - item_ids
-      additionalProperties: false
-    PaymentCreate:
-      type: object
-      properties:
-        provider:
-          type: string
-          enum:
-            - stripe
-            - paypal
-            - ameriabank
-      required:
-        - provider
       additionalProperties: false
     FulfillmentPatch:
       type: object
@@ -6486,68 +5002,6 @@ components:
             - delivered
       required:
         - status
-      additionalProperties: false
-    CancellationCreate:
-      type: object
-      properties:
-        reason:
-          type: string
-          minLength: 1
-          maxLength: 500
-      required:
-        - reason
-      additionalProperties: false
-    ReturnCreate:
-      type: object
-      properties:
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/ReturnItem'
-          minItems: 1
-          maxItems: 100
-          uniqueItems: true
-        reason:
-          type: string
-          minLength: 1
-          maxLength: 500
-      required:
-        - items
-        - reason
-      additionalProperties: false
-      description: >-
-        Each order_item_id appears at most once; quantities cannot exceed remaining eligible
-        quantities.
-    ReturnPatch:
-      type: object
-      properties:
-        status:
-          type: string
-          enum:
-            - approved
-            - rejected
-            - received
-            - completed
-      required:
-        - status
-      additionalProperties: false
-    RefundCreate:
-      type: object
-      properties:
-        amount:
-          type: integer
-          minimum: 1
-          maximum: 9007199254740991
-        reason:
-          type: string
-          minLength: 1
-          maxLength: 500
-        return_id:
-          type: string
-          format: uuid
-      required:
-        - amount
-        - reason
       additionalProperties: false
     Link:
       type: object
@@ -7285,52 +5739,6 @@ components:
         - actions
         - page
       additionalProperties: false
-    CancellationResponse:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/Cancellation'
-        links:
-          type: array
-          items:
-            $ref: '#/components/schemas/Link'
-          minItems: 1
-        actions:
-          type: array
-          items:
-            $ref: '#/components/schemas/Action'
-          minItems: 0
-      required:
-        - data
-        - links
-        - actions
-      additionalProperties: false
-    CancellationCollection:
-      type: object
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/CancellationResponse'
-          minItems: 0
-        links:
-          type: array
-          items:
-            $ref: '#/components/schemas/Link'
-          minItems: 1
-        actions:
-          type: array
-          items:
-            $ref: '#/components/schemas/Action'
-          minItems: 0
-        page:
-          $ref: '#/components/schemas/Page'
-      required:
-        - data
-        - links
-        - actions
-        - page
-      additionalProperties: false
     PaymentResponse:
       type: object
       properties:
@@ -7358,184 +5766,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PaymentResponse'
-          minItems: 0
-        links:
-          type: array
-          items:
-            $ref: '#/components/schemas/Link'
-          minItems: 1
-        actions:
-          type: array
-          items:
-            $ref: '#/components/schemas/Action'
-          minItems: 0
-        page:
-          $ref: '#/components/schemas/Page'
-      required:
-        - data
-        - links
-        - actions
-        - page
-      additionalProperties: false
-    ReturnBuyerResponse:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/ReturnBuyer'
-        links:
-          type: array
-          items:
-            $ref: '#/components/schemas/Link'
-          minItems: 1
-        actions:
-          type: array
-          items:
-            $ref: '#/components/schemas/Action'
-          minItems: 0
-      required:
-        - data
-        - links
-        - actions
-      additionalProperties: false
-    ReturnResponse:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/Return'
-        links:
-          type: array
-          items:
-            $ref: '#/components/schemas/Link'
-          minItems: 1
-        actions:
-          type: array
-          items:
-            $ref: '#/components/schemas/Action'
-          minItems: 0
-      required:
-        - data
-        - links
-        - actions
-      additionalProperties: false
-    ReturnCollection:
-      type: object
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/ReturnResponse'
-          minItems: 0
-        links:
-          type: array
-          items:
-            $ref: '#/components/schemas/Link'
-          minItems: 1
-        actions:
-          type: array
-          items:
-            $ref: '#/components/schemas/Action'
-          minItems: 0
-        page:
-          $ref: '#/components/schemas/Page'
-      required:
-        - data
-        - links
-        - actions
-        - page
-      additionalProperties: false
-    RefundMerchantResponse:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/RefundMerchant'
-        links:
-          type: array
-          items:
-            $ref: '#/components/schemas/Link'
-          minItems: 1
-        actions:
-          type: array
-          items:
-            $ref: '#/components/schemas/Action'
-          minItems: 0
-      required:
-        - data
-        - links
-        - actions
-      additionalProperties: false
-    RefundResponse:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/Refund'
-        links:
-          type: array
-          items:
-            $ref: '#/components/schemas/Link'
-          minItems: 1
-        actions:
-          type: array
-          items:
-            $ref: '#/components/schemas/Action'
-          minItems: 0
-      required:
-        - data
-        - links
-        - actions
-      additionalProperties: false
-    RefundCollection:
-      type: object
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/RefundResponse'
-          minItems: 0
-        links:
-          type: array
-          items:
-            $ref: '#/components/schemas/Link'
-          minItems: 1
-        actions:
-          type: array
-          items:
-            $ref: '#/components/schemas/Action'
-          minItems: 0
-        page:
-          $ref: '#/components/schemas/Page'
-      required:
-        - data
-        - links
-        - actions
-        - page
-      additionalProperties: false
-    RefundBuyerResponse:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/RefundBuyer'
-        links:
-          type: array
-          items:
-            $ref: '#/components/schemas/Link'
-          minItems: 1
-        actions:
-          type: array
-          items:
-            $ref: '#/components/schemas/Action'
-          minItems: 0
-      required:
-        - data
-        - links
-        - actions
-      additionalProperties: false
-    RefundBuyerCollection:
-      type: object
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/RefundBuyerResponse'
           minItems: 0
         links:
           type: array
@@ -7612,14 +5842,6 @@ components:
         type: string
         format: uuid
       description: Identifier of the shopOrder resource.
-    cancellationId:
-      name: cancellationId
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-      description: Identifier of the cancellation resource.
     paymentId:
       name: paymentId
       in: path
@@ -7628,22 +5850,6 @@ components:
         type: string
         format: uuid
       description: Identifier of the payment resource.
-    returnId:
-      name: returnId
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-      description: Identifier of the return resource.
-    refundId:
-      name: refundId
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-      description: Identifier of the refund resource.
     IfMatch:
       name: If-Match
       in: header
@@ -7672,10 +5878,9 @@ components:
         type: string
         minLength: 1
         maxLength: 128
-      description: >-
-        Required for checkout, payment, cancellation, return, refund and cart item creation. Same
-        actor+method+target+key+request replays original response; conflict → 409. Retention 24h,
-        payments/refunds 7 days.
+      description: Required for checkout, payment and adding cart items. Same actor, method, target, key
+        and payload replay the original response. Conflicts give 409. Retain for 24 hours, seven
+        days for payments.
     Limit:
       name: limit
       in: query
@@ -7703,9 +5908,8 @@ components:
         type: string
         enum:
           - manage
-      description: >-
-        Owner-only management representation; requires authenticated shop ownership. Omit for public
-        catalog.
+      description: Owner-only management representation; requires authenticated shop ownership. Omit for
+        public catalog.
     Search:
       name: q
       in: query
@@ -7715,17 +5919,6 @@ components:
         minLength: 1
         maxLength: 120
       description: Search in the collection.
-    Currency:
-      name: currency
-      in: query
-      required: false
-      schema:
-        type: string
-        minLength: 3
-        maxLength: 3
-        pattern: ^[A-Z]{3}$
-        description: ISO 4217 currency code; supported codes determined by shop/provider.
-      description: Filter currency.
     ShopFilter:
       name: shop_id
       in: query
@@ -7757,7 +5950,7 @@ components:
         type: integer
         minimum: 0
         maximum: 9007199254740991
-      description: Minimum variant price; currency required.
+      description: Minimum variant price in USD cents.
     MaxPrice:
       name: max_price
       in: query
@@ -7766,7 +5959,7 @@ components:
         type: integer
         minimum: 0
         maximum: 9007199254740991
-      description: Maximum variant price; currency required and min <= max.
+      description: Maximum variant price in USD cents, min <= max.
     Availability:
       name: is_available
       in: query
@@ -7798,13 +5991,13 @@ components:
         type: string
         enum:
           - created_at
-          - '-created_at'
+          - -created_at
           - title
-          - '-title'
+          - -title
           - min_price
-          - '-min_price'
-        default: '-created_at'
-      description: Prefix - for descending; stable ID tie-breaker. Product min_price sort requires currency.
+          - -min_price
+        default: -created_at
+      description: Prefix - for descending; stable ID tie-breaker.
     SortShop:
       name: sort
       in: query
@@ -7813,11 +6006,11 @@ components:
         type: string
         enum:
           - created_at
-          - '-created_at'
+          - -created_at
           - title
-          - '-title'
-        default: '-created_at'
-      description: Prefix - for descending; stable ID tie-breaker. Product min_price sort requires currency.
+          - -title
+        default: -created_at
+      description: Prefix - for descending; stable ID tie-breaker.
     SortCategory:
       name: sort
       in: query
@@ -7826,11 +6019,11 @@ components:
         type: string
         enum:
           - created_at
-          - '-created_at'
+          - -created_at
           - name
-          - '-name'
-        default: '-created_at'
-      description: Prefix - for descending; stable ID tie-breaker. Product min_price sort requires currency.
+          - -name
+        default: -created_at
+      description: Prefix - for descending; stable ID tie-breaker.
     SortDefault:
       name: sort
       in: query
@@ -7839,9 +6032,9 @@ components:
         type: string
         enum:
           - created_at
-          - '-created_at'
-        default: '-created_at'
-      description: Prefix - for descending; stable ID tie-breaker. Product min_price sort requires currency.
+          - -created_at
+        default: -created_at
+      description: Prefix - for descending; stable ID tie-breaker.
     SortCart:
       name: sort
       in: query
@@ -7850,7 +6043,7 @@ components:
         type: string
         enum:
           - created_at
-          - '-created_at'
+          - -created_at
         default: created_at
       description: Stable ID tie-breaker.
     StatusShop:
@@ -7887,8 +6080,6 @@ components:
           - processing
           - partially_completed
           - completed
-          - partially_cancelled
-          - cancelled
       description: Filter by resource status.
     StatusShopOrder:
       name: status
@@ -7902,7 +6093,6 @@ components:
           - processing
           - shipped
           - delivered
-          - cancelled
       description: Filter by resource status.
     StatusPayment:
       name: status
@@ -7911,60 +6101,20 @@ components:
       schema:
         type: string
         enum:
-          - pending
-          - processing
           - succeeded
           - failed
-          - cancelled
-      description: Filter by resource status.
-    StatusReturn:
-      name: status
-      in: query
-      required: false
-      schema:
-        type: string
-        enum:
-          - requested
-          - approved
-          - rejected
-          - received
-          - completed
-      description: Filter by resource status.
-    StatusRefund:
-      name: status
-      in: query
-      required: false
-      schema:
-        type: string
-        enum:
-          - pending
-          - succeeded
-          - failed
-      description: Filter by resource status.
-    StatusCancellation:
-      name: status
-      in: query
-      required: false
-      schema:
-        type: string
-        enum:
-          - pending
-          - succeeded
-          - rejected
       description: Filter by resource status.
   headers:
     CacheControl:
       schema:
         type: string
-      description: >-
-        Anonymous public GET: public, max-age=60. Authenticated, mutation and error responses:
-        private, no-store.
+      description: 'Anonymous public GET: public, max-age=60. Authenticated, mutation and error responses:
+        private, no-store.'
       example: private, no-store
     PublicCacheControl:
       schema:
         type: string
-      description: >-
-        Cache policy for anonymous catalog. Authenticated/manage requests switch to private,
+      description: Cache policy for anonymous catalog. Authenticated/manage requests switch to private,
         no-store.
       example: public, max-age=60
     ETag:

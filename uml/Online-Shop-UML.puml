@@ -14,12 +14,12 @@ class "Shop" as Shop <<resource>> #E7F0FC {
   + id: UUID
   + owner_id: UUID
   + title, slug: string
-  + currency, status
+  + status
 }
 class "Cart" as Cart <<resource>> #DDF3F2 {
   + id: UUID
   + user_id: UUID
-  + totals: MoneyTotal[]
+  + total_amount: integer
   + version: string
 }
 class "Order" as Order <<resource>> #FFF0D5 {
@@ -39,7 +39,7 @@ class "Product" as Product <<resource>> #E7F0FC {
   + shop_id: UUID
   + title, slug: string
   + status, is_available
-  + min_price, currency
+  + min_price
 }
 class "CartItem" as CartItem <<resource>> #DDF3F2 {
   + id: UUID
@@ -52,14 +52,12 @@ class "ShopOrder" as ShopOrder <<resource>> #FFF0D5 {
   + order_id: UUID
   + shop_id: UUID → Shop
   + status, subtotal
-  + currency: string
 }
 class "Payment" as Payment <<resource>> #E0F3E9 {
   + id: UUID
   + order_id: UUID
-  + amount, currency
-  + provider, status
-  + checkout_url: URI?
+  + amount
+  + status
 }
 class "Category" as Category <<resource>> #E7F0FC {
   + id: UUID
@@ -71,7 +69,7 @@ class "ProductVariant" as ProductVariant <<resource>> #E7F0FC {
   + id: UUID
   + product_id: UUID
   + sku, attributes
-  + price, currency
+  + price
   + qty, is_available
 }
 class "OrderItem" as OrderItem <<snapshot>> #FFF0D5 {
@@ -81,25 +79,10 @@ class "OrderItem" as OrderItem <<snapshot>> #FFF0D5 {
   + qty, unit_price
   + total_amount: integer
 }
-class "Return" as Return <<resource>> #F8E4EF {
-  + id: UUID
-  + shop_order_id: UUID
-  + items: ReturnItem[]
-  + reason, status
-}
-class "Refund" as Refund <<resource>> #E0F3E9 {
-  + id: UUID
-  + shop_order_id, payment_id
-  + amount, currency
-  + return_id: UUID?
-  + reason, status
-}
-class "Cancellation" as Cancellation <<resource>> #F8E4EF {
-  + id: UUID
-  + order_id: UUID
-  + shop_order_id: UUID?
-  + reason, status
-  + results: Outcome[]
+class "ProductCategory" as ProductCategory <<junction>> #E7F0FC {
+  + shop_id: UUID
+  + product_id: UUID
+  + category_id: UUID
 }
 User "1" -- "0..*" Shop : owns
 User "1" -- "1" Cart : active cart
@@ -108,65 +91,35 @@ Shop "1" *-- "1" ShopDesign : design
 Shop "1" -- "0..*" Category
 Shop "1" -- "0..*" Product : catalog
 Product "1" *-- "1..*" ProductVariant : variants
-Product "0..*" -- "0..*" Category
+Product "1" -- "0..*" ProductCategory
+Category "1" -- "0..*" ProductCategory
 Cart "1" *-- "0..*" CartItem : items
 CartItem "0..*" -- "1" ProductVariant
 Order "1" *-- "1..*" ShopOrder : split by shop
 Order "1" -- "0..*" Payment : attempts
 ShopOrder "1" *-- "1..*" OrderItem : items
-ShopOrder "1" -- "0..*" Return : returns
-Payment "1" -- "0..*" Refund : refunds
-ShopOrder "1" -- "0..*" Refund
-Return "0..1" -- "0..*" Refund
-Order "1" -- "0..*" Cancellation
-ShopOrder "0..1" -- "0..*" Cancellation
 ProductVariant "0..1" -- "0..*" OrderItem
 Shop "1" -- "0..*" ShopOrder : shop scope
-note bottom of User
-  Conceptual API representations; common created_at and updated_at omitted.
-  Full schemas are in openapi.yaml. No database or implementation design.
-end note
 @enduml
 
 @startuml OnlineShopArchitecture
-title Online Shop API — logical component view
-left to right direction
-skinparam componentStyle uml2
-actor "User (buyer)" as Buyer
-actor "User (shop owner)" as Owner
-component "Buyer client" as BC
-component "Shop owner client" as OC
-component "Swagger/API client" as SC
-component "Optional HTTP intermediary\nCDN / API Gateway" as Gateway
-package "REST API contract /api/v1" {
-  interface "OpenAPI 3.1.1" as Contract
-  component "Identity & Shops" as Identity
-  component "Catalog" as Catalog
-  component "Shopping & Orders" as Shopping
-  component "Payments & Lifecycle" as Payments
-  component "Cross-cutting contract\nAuth / ownership / HTTP / caching / errors" as Rules
-}
-package "External providers (future integration)" {
-  component Stripe
-  component PayPal
-  component Ameriabank
-}
-Buyer -- BC
-Owner -- OC
-BC --> Gateway : HTTPS
-OC --> Gateway : HTTPS
-Gateway --> Contract : HTTPS
-SC ..> Contract : documents
-Contract -- Identity
-Contract -- Catalog
-Contract -- Shopping
-Contract -- Payments
-Contract -- Rules
-Payments ..> Stripe : future
-Payments ..> PayPal : future
-Payments ..> Ameriabank : future
-note bottom of Contract
-  Logical resource groups, not deployed services.
-  No backend, database, or real payment integration.
-end note
+title Online Shop API — backend design
+component "Swagger UI" as UI
+component "Express /api/v1" as API
+component "Auth and validation" as Auth
+component "Users and shops" as Users
+component "Catalog" as Catalog
+component "Cart and orders" as Orders
+component "Simulated payments" as Payments
+database "PostgreSQL" as DB
+UI --> API : HTTP
+API --> Auth
+Auth --> Users
+Auth --> Catalog
+Auth --> Orders
+Auth --> Payments
+Users --> DB
+Catalog --> DB
+Orders --> DB : checkout
+Payments --> DB : paid + stock
 @enduml

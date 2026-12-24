@@ -1,0 +1,235 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model CartItem {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
+  cartId         String         @map("cart_id") @db.Uuid
+  variantId      String         @map("variant_id") @db.Uuid
+  qty            Int            @db.SmallInt
+  cart           Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  productVariant ProductVariant @relation(fields: [variantId], references: [id], onUpdate: Restrict)
+
+  @@unique([cartId, variantId])
+  @@index([variantId], map: "cart_variant")
+  @@map("cart_items")
+}
+
+model Cart {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime   @default(now()) @map("updated_at") @db.Timestamptz(6)
+  userId    String     @unique @map("user_id") @db.Uuid
+  cartItems CartItem[]
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@map("carts")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Category {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime          @default(now()) @map("updated_at") @db.Timestamptz(6)
+  shopId            String            @map("shop_id") @db.Uuid
+  name              String            @db.VarChar(120)
+  description       String            @default("") @db.VarChar(2000)
+  slug              String            @db.VarChar(100)
+  shop              Shop              @relation(fields: [shopId], references: [id], onUpdate: Restrict)
+  productCategories ProductCategory[]
+
+  @@unique([shopId, id])
+  @@unique([shopId, slug])
+  @@map("categories")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model OrderItem {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
+  shopId            String         @map("shop_id") @db.Uuid
+  shopOrderId       String         @map("shop_order_id") @db.Uuid
+  productId         String         @map("product_id") @db.Uuid
+  variantId         String         @map("variant_id") @db.Uuid
+  productTitle      String         @map("product_title") @db.VarChar(120)
+  variantAttributes Json           @map("variant_attributes")
+  qty               Int            @db.SmallInt
+  unitPrice         BigInt         @map("unit_price")
+  totalAmount       BigInt         @default(dbgenerated("((unit_price)::numeric * (qty)::numeric)")) @map("total_amount")
+  productVariant    ProductVariant @relation(fields: [shopId, productId, variantId], references: [shopId, productId, id], onUpdate: Restrict)
+  shopOrder         ShopOrder      @relation(fields: [shopId, shopOrderId], references: [shopId, id], onUpdate: Restrict)
+
+  @@unique([shopOrderId, variantId])
+  @@index([variantId], map: "ordered_variant")
+  @@map("order_items")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Order {
+  id            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime    @default(now()) @map("updated_at") @db.Timestamptz(6)
+  userId        String      @map("user_id") @db.Uuid
+  totalAmount   BigInt      @map("total_amount")
+  paymentStatus String      @default("unpaid") @map("payment_status")
+  user          User        @relation(fields: [userId], references: [id], onUpdate: Restrict)
+  payments      Payment[]
+  shopOrders    ShopOrder[]
+
+  @@unique([id, totalAmount])
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)], map: "buyer_orders")
+  @@map("orders")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Payment {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  orderId   String   @map("order_id") @db.Uuid
+  amount    BigInt
+  status    String
+  order     Order    @relation(fields: [orderId, amount], references: [id, totalAmount], onUpdate: Restrict)
+
+  @@index([orderId, createdAt(sort: Desc), id(sort: Desc)], map: "payment_history")
+  @@map("payments")
+}
+
+model ProductCategory {
+  shopId     String   @map("shop_id") @db.Uuid
+  productId  String   @map("product_id") @db.Uuid
+  categoryId String   @map("category_id") @db.Uuid
+  category   Category @relation(fields: [shopId, categoryId], references: [shopId, id], onUpdate: Restrict)
+  product    Product  @relation(fields: [shopId, productId], references: [shopId, id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([productId, categoryId])
+  @@index([categoryId, productId], map: "category_products")
+  @@map("product_categories")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ProductVariant {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime    @default(now()) @map("updated_at") @db.Timestamptz(6)
+  shopId     String      @map("shop_id") @db.Uuid
+  productId  String      @map("product_id") @db.Uuid
+  sku        String      @db.VarChar(80)
+  attributes Json        @default("{}")
+  price      BigInt
+  qty        Int
+  archivedAt DateTime?   @map("archived_at") @db.Timestamptz(6)
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+  product    Product     @relation(fields: [shopId, productId], references: [shopId, id], onUpdate: Restrict)
+
+  @@unique([shopId, productId, id])
+  @@index([productId, price], map: "variants_product")
+  @@map("product_variants")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Product {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime          @default(now()) @map("updated_at") @db.Timestamptz(6)
+  shopId            String            @map("shop_id") @db.Uuid
+  title             String            @db.VarChar(120)
+  description       String            @default("") @db.VarChar(2000)
+  slug              String            @db.VarChar(100)
+  images            String[]          @default([])
+  status            String            @default("draft")
+  productCategories ProductCategory[]
+  productVariants   ProductVariant[]
+  shop              Shop              @relation(fields: [shopId], references: [id], onUpdate: Restrict)
+
+  @@unique([shopId, id])
+  @@index([shopId, createdAt(sort: Desc), id(sort: Desc)], map: "products_catalog")
+  @@map("products")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ShopDesign {
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  shopId              String   @id @map("shop_id") @db.Uuid
+  themeType           String   @default("light") @map("theme_type")
+  fontFamily          String   @default("Arial") @map("font_family") @db.VarChar(100)
+  fontSize            Int      @default(16) @map("font_size") @db.SmallInt
+  primaryColor        String   @default("#2457DB") @map("primary_color") @db.VarChar(7)
+  backgroundColor     String   @default("#FFFFFF") @map("background_color") @db.VarChar(7)
+  textColor           String   @default("#182035") @map("text_color") @db.VarChar(7)
+  buttonColor         String   @default("#2457DB") @map("button_color") @db.VarChar(7)
+  buttonTextColor     String   @default("#FFFFFF") @map("button_text_color") @db.VarChar(7)
+  buttonBorderRadius  Int      @default(8) @map("button_border_radius") @db.SmallInt
+  cardBackgroundColor String   @default("#FFFFFF") @map("card_background_color") @db.VarChar(7)
+  cardBorderRadius    Int      @default(8) @map("card_border_radius") @db.SmallInt
+  shop                Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@map("shop_designs")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model ShopOrder {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime    @default(now()) @map("updated_at") @db.Timestamptz(6)
+  orderId    String      @map("order_id") @db.Uuid
+  shopId     String      @map("shop_id") @db.Uuid
+  status     String      @default("pending")
+  subtotal   BigInt
+  orderItems OrderItem[]
+  order      Order       @relation(fields: [orderId], references: [id], onUpdate: Restrict)
+  shop       Shop        @relation(fields: [shopId], references: [id], onUpdate: Restrict)
+
+  @@unique([orderId, shopId])
+  @@unique([shopId, id])
+  @@index([shopId, createdAt(sort: Desc), id(sort: Desc)], map: "merchant_orders")
+  @@map("shop_orders")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model Shop {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime    @default(now()) @map("updated_at") @db.Timestamptz(6)
+  ownerId     String      @map("owner_id") @db.Uuid
+  title       String      @db.VarChar(120)
+  description String      @default("") @db.VarChar(2000)
+  slug        String      @db.VarChar(100)
+  status      String      @default("inactive")
+  categories  Category[]
+  products    Product[]
+  shopDesign  ShopDesign?
+  shopOrders  ShopOrder[]
+  user        User        @relation(fields: [ownerId], references: [id], onUpdate: Restrict)
+
+  @@index([ownerId, createdAt(sort: Desc), id(sort: Desc)], map: "shops_owner")
+  @@map("shops")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model User {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  name         String    @db.VarChar(120)
+  surname      String    @db.VarChar(120)
+  email        String    @db.VarChar(254)
+  passwordHash String    @map("password_hash")
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(6)
+  cart         Cart?
+  orders       Order[]
+  shops        Shop[]
+
+  @@map("users")
+}
