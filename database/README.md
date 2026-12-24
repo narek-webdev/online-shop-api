@@ -1,6 +1,6 @@
 # Online Shop — PostgreSQL data model
 
-[Full ERD](erd.png) · [Graphviz source](erd.dot) · [Tables and constraints](schema.sql)
+[Original commerce ERD](erd.png) · [Graphviz source](erd.dot) · [Tables and constraints](schema.sql)
 
 ![The 13 shop tables, their columns and relationships](erd.png)
 
@@ -19,6 +19,7 @@
 | Table | Purpose and constraints |
 |---|---|
 | users | Stores name, surname, email and password_hash. Email is unique across active accounts regardless of case. Set deleted_at when closing an account. |
+| auth_sessions | Each login creates a session linked to an active user. Unique token hashes support lookup and rotation. Logout deletes the session. This additional table is outside the original diagram. |
 | shops | owner_id references users. Shops start inactive. Slugs are globally unique among unarchived shops. |
 | shop_designs | shop_id is both PK and FK. Create the default light theme in the shop creation transaction. Separate columns allow database validation of colors and sizes. |
 | categories | Slugs are unique within each shop. Detach all products before deleting a category. |
@@ -51,4 +52,4 @@ Physical deletion cascades along users → carts → cart_items, shops → shop_
 2. **Checkout** — recompute cart_version and verify ownership of selected lines. Create orders, shop_orders and order_items in one transaction. Reconcile line amounts, subtotals and the order total, then remove the selected cart lines. Leave stock unchanged.
 3. **Payment** — lock the order, then lock variants in consistent ID order. Check availability and quantities. On simulated success, decrement stock, record the successful payment and update payment_status in one transaction. A deferred trigger verifies the paid state against successful payments at commit. The application handles stock changes. Roll back on insufficient stock and respond with HTTP 409.
 4. **Fulfillment** — verify shop ownership, paid status and the next allowed transition in pending → confirmed → processing → shipped → delivered. Refresh the parent timestamp when a child change affects the parent’s API representation.
-5. **Pending infrastructure decisions** — token revocation, storage of Idempotency-Key responses and database privileges still need design work. The unique payment index prevents a second successful payment. Replaying the original HTTP response requires separate storage.
+5. **Pending infrastructure decisions** — storage of Idempotency-Key responses and database privileges still need design work. The unique payment index prevents a second successful payment. Replaying the original HTTP response requires separate storage.

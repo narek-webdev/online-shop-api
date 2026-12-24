@@ -206,8 +206,10 @@ paths:
         - Authentication
       summary: Issue or refresh access and refresh tokens
       operationId: postAuthTokens
-      description: 'Public. No account required. Domain rule: 400 invalid grant (generic error, no account
-        enumeration).'
+      description: >-
+        Sign in with credentials or exchange a single-use refresh token for a new pair.
+        Access tokens last 15 minutes. Refresh tokens last 30 days. Refresh replaces
+        both tokens immediately. Invalid grants return a generic 400 response.
       security: []
       x-access-policy: Public. No account required.
       requestBody:
@@ -366,8 +368,11 @@ paths:
         - Users
       summary: Update User Private
       operationId: patchUsersMe
-      description: 'Authenticated current user; resource access is restricted to their own data. Domain
-        rule: 409 email conflict.'
+      description: >-
+        Copy the ETag from GET /users/me into If-Match, including the quotes.
+        Send only the fields to change. A missing validator returns 428, a stale
+        validator returns 412 and an unavailable email returns 409. Existing sessions
+        remain valid. Use the updated email for future sign-ins.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -437,10 +442,13 @@ paths:
     delete:
       tags:
         - Users
-      summary: Delete or archive Users
+      summary: Close the current account and revoke all sessions
       operationId: deleteUsersMe
-      description: 'Authenticated current user; resource access is restricted to their own data. Domain
-        rule: 409 outstanding orders or owned active shop.'
+      description: >-
+        Supply the quoted ETag from GET /users/me in If-Match. Closing the account
+        disables sign-in and revokes all sessions while retaining the user record and
+        order history. An active shop, an unpaid order or an undelivered purchase
+        or sale blocks closure with 409. Missing or stale validators return 428 or 412.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.

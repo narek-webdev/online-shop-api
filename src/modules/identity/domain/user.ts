@@ -8,3 +8,4 @@ export type UserProfile = {
 };
 
 export class RegistrationConflict extends Error {}
+export class EmailConflict extends Error {}

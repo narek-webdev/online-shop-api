@@ -11,10 +11,15 @@ export function swaggerRoutes() {
   discovery.description = 'Discover the available public actions.';
   const response = discovery.responses['200'].content['application/vnd.online-shop.v1+json'];
   response.example.links = response.example.links.filter((link: { rel: string }) => link.rel === 'self');
-  response.example.actions = response.example.actions.filter((action: { rel: string }) => action.rel === 'create');
-  spec.paths = { '/': { get: discovery }, '/users': { post: spec.paths['/users'].post } };
-  spec.tags = [{ name: 'Discovery' }, { name: 'Users' }];
-  spec.info.description = 'Register a user and an empty cart in one transaction. Use a test email and password.';
+  spec.paths = {
+    '/': { get: discovery },
+    '/users': { post: spec.paths['/users'].post },
+    '/users/me': spec.paths['/users/me'],
+    '/auth/tokens': spec.paths['/auth/tokens'],
+    '/auth/tokens/current': spec.paths['/auth/tokens/current'],
+  };
+  spec.tags = [{ name: 'Discovery' }, { name: 'Users' }, { name: 'Authentication' }];
+  spec.info.description = 'Register, sign in and paste the access token into Authorize to view or edit your profile or sign out.';
   const html = readFileSync('index.html', 'utf8').replace('data-mode="preview"', 'data-mode="live"');
 
   router.use('/assets', serveStatic(resolve('assets')));

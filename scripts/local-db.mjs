@@ -26,3 +26,4 @@ const db = new EmbeddedPostgres({
 if (!existsSync(resolve(databaseDir, 'PG_VERSION'))) await db.initialise();
 await db.start();
 console.log('Local PostgreSQL ready on 127.0.0.1:' + port);
+process.send?.('ready');

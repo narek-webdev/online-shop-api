@@ -1,10 +1,20 @@
 # Online Shop API — Documentation
 
-TypeScript, Express 5, Prisma 6 and PostgreSQL. The first working slice implements public discovery and registration with an empty cart. The full design also describes future features.
+TypeScript, Express 5, Prisma 6 and PostgreSQL. The API implements discovery, registration with an empty cart, sign-in, token refresh, profile reads, profile updates, logout and account closure. The full design also describes future features.
 
 ## Run locally
 
-Use Node.js 24 and npm from the repository root. In the first terminal run
+For daily development, run this command from the repository root with Node.js 24 and npm.
+
+```sh
+npm run dev
+```
+
+The command waits for local PostgreSQL, then starts the API watcher and [Prisma Studio](http://127.0.0.1:5555/). Press Ctrl+C once to stop all services started by this command. PostgreSQL and Studio instances already running on their ports stay open. If Studio was already open, verify that it points to this project. Use `npm run dev:api` to run only the API watcher.
+
+### First setup
+
+In the first terminal run
 
 ```sh
 npm ci
@@ -18,10 +28,26 @@ In another terminal run
 ```sh
 npm run db:generate
 npm run db:deploy
-npm run dev
 ```
 
-Open [Swagger UI](http://127.0.0.1:3000/) and try **Users → POST /users → Try it out → Execute** with disposable test data. A new account gets 201, repeating the email gets 409. Passwords are hashed with Argon2id. Sign-in and GET /users/me are pending.
+Stop the standalone local database with Ctrl+C in the first terminal, then run `npm run dev`. For an external database, leave it running. The dev command does not apply migrations.
+
+Open [Swagger UI](http://127.0.0.1:3000/) and try **Users → POST /users → Try it out → Execute** with disposable test data. A new account gets 201, repeating the email gets 409. Passwords are hashed with Argon2id.
+
+### Sign in with Swagger UI
+
+1. Open **Authentication → POST /auth/tokens** and choose the credentials example. Enter the registered email and password. The response contains an access token valid for 15 minutes and a refresh token valid for 30 days.
+2. Click **Authorize** and paste only the access token. Run **GET /users/me** to read your profile.
+3. To renew the session, choose the refresh example in **POST /auth/tokens** and supply the refresh token. Both old tokens expire immediately. Replace the access token in **Authorize** and keep the new refresh token for the next renewal.
+4. Run **DELETE /auth/tokens/current** to sign out of this session. The response is 204. Other sessions remain active. Clearing Swagger authorization alone only removes the token from the UI.
+
+### Edit your profile in Swagger UI
+
+While signed in, run **GET /users/me**. Copy the response **ETag** including its quotes into **If-Match** on **PATCH /users/me**. Send only the fields you want to change using `application/merge-patch+json`, for example `{"name":"Ani"}`. Keep the ETag from the successful response for your next edit. If another client saved changes first, a 412 response means you should read the latest profile and review your changes before retrying.
+
+### Close an account
+
+**DELETE /users/me** closes the signed-in account on every device. Use **DELETE /auth/tokens/current** for a single logout. To close a disposable account in Swagger, copy the latest quoted ETag from **GET /users/me** into **If-Match** and send no body. A 204 response means the account is closed. The user row and order history remain. A new registration with the same email creates a separate account.
 
 - [Health](http://127.0.0.1:3000/health) checks the HTTP process.
 - [Discovery](http://127.0.0.1:3000/api/v1/) lists implemented public actions.

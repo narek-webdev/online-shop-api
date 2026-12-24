@@ -1,6 +1,6 @@
 # Online Shop — backend architecture
 
-The backend uses TypeScript, Node.js, Express, Prisma ORM and PostgreSQL. Swagger UI is the manual API client. The Express foundation, initial Prisma migration and user registration flow are implemented. The remaining modules describe the planned architecture.
+The backend uses TypeScript, Node.js, Express, Prisma ORM and PostgreSQL. Swagger UI is the manual API client. Registration, sign-in, token refresh, profile reads, profile updates, logout and account closure are implemented. The remaining modules describe the planned architecture.
 
 ## One Express application, six modules
 
@@ -51,6 +51,16 @@ Create directories as each module needs them.
 - **Domain** enforces business rules independently of Express and PostgreSQL. For instance, a paid order cannot be paid again.
 - **Infrastructure** implements Prisma queries and payment simulation. Narrow interfaces describe what each use case needs. Avoid a shared CRUD base class across all models.
 
+## Authentication
+
+`SessionController` validates the grant and calls `IssueTokens`. Credential grants verify the password with Argon2id and create a session. Refresh grants replace both hashes and deadlines in one conditional update. A second request using the previous refresh token cannot match that row.
+
+`OpaqueTokens` generates independent 32-byte random values. PostgreSQL stores only SHA-256 digests. `GetCurrentUser` resolves the bearer token to an active user. `RevokeSession` deletes only the matching session. Expired credentials fail lookup even if the row remains.
+
+## Account closure
+
+`CloseAccount` requires the current authenticated profile and its matching validator. The database transaction locks the user, session and owned shops, checks for active shops and unresolved buyer or seller orders, sets `users.deleted_at` and removes all sessions. Unpaid orders and undelivered shop orders block closure. Sign-in checks that the user is still active under a row lock before creating a session. Future checkout and shop activation operations must recheck active ownership under compatible locks.
+
 ## Planned payment flow
 
 `POST /api/v1/orders/{orderId}/payments` requires a bearer token and an `Idempotency-Key`. The server reads the amount from the order. The request has no body.
@@ -66,7 +76,7 @@ Create directories as each module needs them.
 
 [schema.sql](database/schema.sql) documents the database design. The initial migration includes check constraints, indexes, composite foreign keys, the generated column and triggers. Apply the migration only once. Do not run the standalone schema on a migrated database.
 
-Storage for idempotent responses and tokens remains an open design decision.
+Storage for idempotent responses remains an open design decision.
 
 ## Development conventions
 
