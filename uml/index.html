@@ -20,11 +20,19 @@
     </div>
   </header>
   <main class="uml-main">
-    <h1>UML diagrams</h1>
-    <p>Conceptual API resources and logical architecture. Click either image to open the full-resolution diagram.</p>
+    <h1>Backend architecture and UML</h1>
+    <p>Open any diagram at full size to inspect its connections.</p>
+    <section class="diagram" id="architecture">
+      <h2>Request path</h2>
+      <p>Express routes each request to a business module. All six share one Prisma client and one PostgreSQL database.</p>
+      <a class="diagram-image" href="./architecture.svg" target="_blank" rel="noopener">
+        <img src="./architecture.svg" alt="Express routes requests to identity, shops, catalog, cart, orders and payments. Prisma adapters access PostgreSQL.">
+      </a>
+      <div class="diagram-links"><a href="./architecture.svg" download>Download editable SVG</a></div>
+    </section>
     <section class="diagram" id="class-diagram">
       <h2>Class diagram</h2>
-      <p>13 classes, their key fields, associations, composition, and multiplicity. This is not a database schema.</p>
+      <p>13 classes, their key fields, associations, composition, and multiplicity. The database also stores sessions and request replay records.</p>
       <a class="diagram-image" href="./Online-Shop-UML-Class-Diagram.png" target="_blank" rel="noopener">
         <img src="./Online-Shop-UML-Class-Diagram.png" alt="UML class diagram of the Online Shop API, showing User, Shop, Cart, Order, and all related catalog, commerce and lifecycle resources.">
       </a>
@@ -35,7 +43,7 @@
     </section>
     <section class="diagram" id="component-diagram">
       <h2>Component diagram</h2>
-      <p>Swagger UI, TypeScript and Express backend modules, simulated payments and PostgreSQL.</p>
+      <p>Conceptual grouping of related capabilities. The request path above shows the six implementation modules.</p>
       <a class="diagram-image" href="./Online-Shop-UML-Component-Diagram.png" target="_blank" rel="noopener">
         <img src="./Online-Shop-UML-Component-Diagram.png" alt="Logical UML component diagram showing Swagger UI, Express modules and PostgreSQL.">
       </a>

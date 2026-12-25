@@ -1,14 +1,14 @@
+import { readVersion } from '../../../shared/http/request.js';
 import type { CloseAccount } from '../application/close-account.js';
-import { createHash } from 'node:crypto';
 import type { UpdateProfile } from '../application/update-profile.js';
 import type { GetCurrentUser } from '../application/get-current-user.js';
 import type { UserProfile } from '../domain/user.js';
-import { bearer, unauthorized } from './bearer.js';
+import { bearer, unauthorized } from '../../../shared/http/bearer.js';
 import type { Request, RequestHandler, Response } from 'express';
 import { z } from 'zod';
 import type { RegisterUser } from '../application/register-user.js';
 import { EmailConflict, RegistrationConflict } from '../domain/user.js';
-import { link, mediaType } from '../../../shared/http/representation.js';
+import { entityTag, link, sendRepresentation } from '../../../shared/http/representation.js';
 import { problem } from '../../../shared/http/problem.js';
 
 const name = z.string().trim().min(1).max(120);
@@ -33,10 +33,6 @@ function represent(user: UserProfile) {
   };
 }
 
-function profileTag(profile: ReturnType<typeof represent>) {
-  return '"' + createHash('sha256').update(JSON.stringify(profile)).digest('base64url') + '"';
-}
-
 function stale(res: Response) {
   return problem(res, 412, 'stale-profile', 'Reload your profile before making changes.');
 }
@@ -54,7 +50,7 @@ export class UserController {
     const user = token && await this.getCurrentUser.execute(token);
     if (!user) return unauthorized(res);
     const profile = represent(user);
-    res.set('ETag', profileTag(profile)).type(mediaType).json(profile);
+    sendRepresentation(res, profile);
   };
 
   private async writableProfile(req: Request, res: Response) {
@@ -62,11 +58,9 @@ export class UserController {
     if (!token) return unauthorized(res);
     const current = await this.getCurrentUser.execute(token);
     if (!current) return unauthorized(res);
-    const expected = req.get('If-Match');
-    if (expected === undefined) {
-      return problem(res, 428, 'precondition-required', 'Supply the ETag from GET /users/me in If-Match.');
-    }
-    if (expected !== profileTag(represent(current))) return stale(res);
+    const expected = readVersion(res, 'Supply the ETag from GET /users/me in If-Match.');
+    if (expected === undefined) return;
+    if (expected !== entityTag(represent(current))) return stale(res);
     return { current, token };
   }
 
@@ -90,9 +84,6 @@ export class UserController {
     const profileToEdit = await this.writableProfile(req, res);
     if (!profileToEdit) return;
     const { current, token } = profileToEdit;
-    if (!req.is('application/merge-patch+json')) {
-      return problem(res, 415, 'unsupported-content', 'Expected application/merge-patch+json.');
-    }
     try {
       const updated = await this.updateProfile.execute(current, patch.parse(req.body), token);
       if (!updated) {
@@ -100,7 +91,7 @@ export class UserController {
         return stale(res);
       }
       const profile = represent(updated);
-      res.set('ETag', profileTag(profile)).type(mediaType).json(profile);
+      sendRepresentation(res, profile);
     } catch (error) {
       if (!(error instanceof EmailConflict)) throw error;
       problem(res, 409, 'email-conflict', 'This email is unavailable.');
@@ -108,13 +99,10 @@ export class UserController {
   };
 
   register: RequestHandler = async (req, res) => {
-    if (!req.is('application/json')) {
-      return problem(res, 415, 'unsupported-content', 'Expected application/json.');
-    }
     try {
       const user = await this.registerUser.execute(registration.parse(req.body));
       const profile = represent(user);
-      res.status(201).set('ETag', profileTag(profile)).location(profile.links[0].href).type(mediaType).json(profile);
+      sendRepresentation(res.status(201).location(profile.links[0].href), profile);
     } catch (error) {
       if (!(error instanceof RegistrationConflict)) throw error;
       problem(res, 409, 'registration-conflict', 'Unable to register with these details.');

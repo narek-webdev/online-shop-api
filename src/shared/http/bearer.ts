@@ -1,5 +1,5 @@
 import type { Response } from 'express';
-import { problem } from '../../../shared/http/problem.js';
+import { problem } from './problem.js';
 
 export function bearer(header?: string) {
   return /^Bearer +([a-z0-9_-]+)$/i.exec(header ?? '')?.[1];

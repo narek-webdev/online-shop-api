@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660" role="img" aria-labelledby="title desc">
+  <title id="title">Online Shop API — request path</title>
+  <desc id="desc">Express routes requests to one of six modules. Each uses application contracts backed by adapters. Prisma connects to one shared PostgreSQL database.</desc>
+  <style>
+    text { font-family: Arial, sans-serif; text-anchor: middle; fill: #183451 }
+    .label { font-size: 15px; font-weight: bold; letter-spacing: 2px }
+    .name { font-size: 24px; font-weight: bold }
+    .detail { font-size: 17px; fill: #425d75 }
+    .light { fill: #fff }
+    .wire { fill: none; stroke: #7790ab; stroke-width: 2.5 }
+  </style>
+  <defs>
+    <marker id="tip" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#7790ab"/></marker>
+  </defs>
+  <rect width="1200" height="660" rx="24" fill="#f3f7fb"/>
+  <rect x="30" y="28" width="280" height="98" rx="16" fill="#152f4c"/>
+  <text x="170" y="68" class="name light">API client</text>
+  <text x="170" y="98" class="detail light">Swagger UI or HTTP</text>
+  <path class="wire" d="M310 77H395" marker-end="url(#tip)"/>
+  <rect x="400" y="28" width="770" height="98" rx="16" fill="#214875"/>
+  <text x="785" y="68" class="name light">Express 5   ·   /api/v1</text>
+  <text x="785" y="98" class="detail light">Routing   /   Bearer authentication   /   Zod validation   /   Controllers</text>
+  <path class="wire" d="M785 126V162H120M785 162H1080M120 401H1080M600 401V438" marker-end="url(#tip)"/>
+  <g transform="translate(120 0)">
+    <path class="wire" d="M0 162V195" marker-end="url(#tip)"/>
+    <rect x="-90" y="200" width="180" height="166" rx="14" fill="#eeeafb" stroke="#6741ad" stroke-opacity=".35"/>
+    <rect x="-19" y="220" width="38" height="5" rx="2.5" fill="#6741ad"/>
+    <text y="264" class="name" style="fill:#6741ad">Identity</text>
+    <text y="305" class="detail">Accounts</text>
+    <text y="331" class="detail">Sessions</text>
+    <path class="wire" d="M0 366V401"/>
+  </g>
+  <g transform="translate(312 0)">
+    <path class="wire" d="M0 162V195" marker-end="url(#tip)"/>
+    <rect x="-90" y="200" width="180" height="166" rx="14" fill="#e3eefc" stroke="#2258a3" stroke-opacity=".35"/>
+    <rect x="-19" y="220" width="38" height="5" rx="2.5" fill="#2258a3"/>
+    <text y="264" class="name" style="fill:#2258a3">Shops</text>
+    <text y="305" class="detail">Ownership</text>
+    <text y="331" class="detail">Design</text>
+    <path class="wire" d="M0 366V401"/>
+  </g>
+  <g transform="translate(504 0)">
+    <path class="wire" d="M0 162V195" marker-end="url(#tip)"/>
+    <rect x="-90" y="200" width="180" height="166" rx="14" fill="#e3eefc" stroke="#2258a3" stroke-opacity=".35"/>
+    <rect x="-19" y="220" width="38" height="5" rx="2.5" fill="#2258a3"/>
+    <text y="264" class="name" style="fill:#2258a3">Catalog</text>
+    <text y="305" class="detail">Products</text>
+    <text y="331" class="detail">Variants &amp; stock</text>
+    <path class="wire" d="M0 366V401"/>
+  </g>
+  <g transform="translate(696 0)">
+    <path class="wire" d="M0 162V195" marker-end="url(#tip)"/>
+    <rect x="-90" y="200" width="180" height="166" rx="14" fill="#dcf4f0" stroke="#066960" stroke-opacity=".35"/>
+    <rect x="-19" y="220" width="38" height="5" rx="2.5" fill="#066960"/>
+    <text y="264" class="name" style="fill:#066960">Cart</text>
+    <text y="305" class="detail">Current prices</text>
+    <text y="331" class="detail">Cart version</text>
+    <path class="wire" d="M0 366V401"/>
+  </g>
+  <g transform="translate(888 0)">
+    <path class="wire" d="M0 162V195" marker-end="url(#tip)"/>
+    <rect x="-90" y="200" width="180" height="166" rx="14" fill="#fff0d9" stroke="#99500b" stroke-opacity=".35"/>
+    <rect x="-19" y="220" width="38" height="5" rx="2.5" fill="#99500b"/>
+    <text y="264" class="name" style="fill:#99500b">Orders</text>
+    <text y="305" class="detail">Checkout</text>
+    <text y="331" class="detail">Fulfillment</text>
+    <path class="wire" d="M0 366V401"/>
+  </g>
+  <g transform="translate(1080 0)">
+    <path class="wire" d="M0 162V195" marker-end="url(#tip)"/>
+    <rect x="-90" y="200" width="180" height="166" rx="14" fill="#def3e8" stroke="#166745" stroke-opacity=".35"/>
+    <rect x="-19" y="220" width="38" height="5" rx="2.5" fill="#166745"/>
+    <text y="264" class="name" style="fill:#166745">Payments</text>
+    <text y="305" class="detail">Local simulator</text>
+    <text y="331" class="detail">Stock updates</text>
+    <path class="wire" d="M0 366V401"/>
+  </g>
+  <rect x="30" y="442" width="1140" height="80" rx="14" fill="#fff" stroke="#bfcedd"/>
+  <text x="600" y="476" class="name">Prisma repositories and transaction adapters</text>
+  <text x="600" y="503" class="detail">One shared client   /   Ordered row locks   /   Request replay</text>
+  <path class="wire" d="M600 522V556" marker-end="url(#tip)"/>
+  <rect x="30" y="560" width="1140" height="74" rx="14" fill="#152f4c"/>
+  <text x="208" y="605" class="name light">PostgreSQL</text>
+  <text x="791" y="603" class="label light">16 TABLES   /   FOREIGN KEYS   /   INDEXES   /   TRIGGERS</text>
+</svg>

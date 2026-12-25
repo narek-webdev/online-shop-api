@@ -1,6 +1,6 @@
 import type { UserProfile } from '../domain/user.js';
 
-export type Registration = Pick<UserProfile, 'name' | 'surname' | 'email'> & {
+type Registration = Pick<UserProfile, 'name' | 'surname' | 'email'> & {
   password: string;
 };
 

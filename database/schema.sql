@@ -133,6 +133,29 @@ CREATE TABLE cart_items (
 );
 CREATE INDEX cart_variant ON cart_items (variant_id);
 
+-- Replay records are independent of cart lines so deleting a line cannot repeat a purchase intent.
+CREATE TABLE cart_additions (
+    cart_id uuid NOT NULL REFERENCES carts(id) ON DELETE CASCADE ON UPDATE RESTRICT,
+    request_key varchar(128) NOT NULL CHECK (length(request_key) > 0),
+    variant_id uuid NOT NULL,
+    qty smallint NOT NULL CHECK (qty BETWEEN 1 AND 999),
+    result text NOT NULL,
+    expires_at timestamptz NOT NULL DEFAULT (clock_timestamp() + interval '24 hours'),
+    PRIMARY KEY (cart_id, request_key)
+);
+CREATE INDEX cart_additions_expiry ON cart_additions(expires_at);
+
+CREATE TABLE purchase_replays (
+    user_id uuid NOT NULL REFERENCES users(id) ON UPDATE RESTRICT ON DELETE CASCADE,
+    target varchar(96) NOT NULL,
+    request_key varchar(128) NOT NULL CHECK (length(request_key) > 0),
+    payload text NOT NULL,
+    result text NOT NULL,
+    expires_at timestamptz NOT NULL,
+    PRIMARY KEY (user_id, target, request_key)
+);
+CREATE INDEX purchase_replays_expiry ON purchase_replays(expires_at);
+
 CREATE TABLE orders (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     created_at timestamptz NOT NULL DEFAULT now(),

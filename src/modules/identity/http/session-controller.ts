@@ -1,4 +1,4 @@
-import { bearer, unauthorized } from './bearer.js';
+import { bearer, unauthorized } from '../../../shared/http/bearer.js';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { problem } from '../../../shared/http/problem.js';
@@ -26,9 +26,6 @@ export class SessionController {
   ) {}
 
   issue: RequestHandler = async (req, res) => {
-    if (!req.is('application/json')) {
-      return problem(res, 415, 'unsupported-content', 'Expected application/json.');
-    }
     const input = grant.parse(req.body);
     try {
       const pair = await this.issueTokens.execute(input.grant_type === 'credentials'

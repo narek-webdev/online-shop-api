@@ -1,3 +1,4 @@
+import { documentProblems } from './swagger-problems.js';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Router, static as serveStatic } from 'express';
@@ -8,18 +9,35 @@ export function swaggerRoutes() {
   const router = Router();
   const spec = parse(readFileSync('openapi.yaml', 'utf8'));
   const discovery = spec.paths['/'].get;
-  discovery.description = 'Discover the available public actions.';
-  const response = discovery.responses['200'].content['application/vnd.online-shop.v1+json'];
-  response.example.links = response.example.links.filter((link: { rel: string }) => link.rel === 'self');
-  spec.paths = {
-    '/': { get: discovery },
-    '/users': { post: spec.paths['/users'].post },
-    '/users/me': spec.paths['/users/me'],
-    '/auth/tokens': spec.paths['/auth/tokens'],
-    '/auth/tokens/current': spec.paths['/auth/tokens/current'],
-  };
-  spec.tags = [{ name: 'Discovery' }, { name: 'Users' }, { name: 'Authentication' }];
-  spec.info.description = 'Register, sign in and paste the access token into Authorize to view or edit your profile or sign out.';
+  discovery.description = 'Discover products, shops and account actions. Sign in for profile, cart, orders and shop management links.';
+  const categories = '/shops/{shopId}/categories';
+  const paths = [
+    '/', '/auth/tokens', '/auth/tokens/current', '/users', '/users/me',
+    '/shops', '/users/me/shops', '/shops/{shopId}', '/shops/{shopId}/design', categories,
+    '/products', '/shops/{shopId}/products', '/products/{productId}',
+    '/products/{productId}/variants', '/variants/{variantId}',
+    '/categories/{categoryId}', '/categories/{categoryId}/products',
+    '/orders', '/orders/{orderId}', '/orders/{orderId}/shop-orders', '/shops/{shopId}/orders',
+    '/shop-orders/{shopOrderId}', '/shop-orders/{shopOrderId}/items',
+    '/orders/{orderId}/payments', '/payments/{paymentId}',
+    '/users/me/cart', '/users/me/cart/items', '/users/me/cart/items/{itemId}',
+    '/products/{productId}/categories', '/products/{productId}/categories/{categoryId}',
+  ];
+  spec.paths = Object.fromEntries(paths.map(path => [path, spec.paths[path]]));
+  for (const path of paths) {
+    const methods = Object.keys(spec.paths[path]);
+    for (const method of methods) {
+      documentProblems(path, methods, spec.paths[path][method], spec.components.responses);
+    }
+  }
+  spec.info.description = [
+    '1. Open **Authentication** → **POST /users** → **Try it out**. Set a unique email and password, then **Execute**.',
+    '2. Use the same credentials in **POST /auth/tokens**. This tab applies the token until logout, account closure or reload.',
+    '3. Copy IDs from responses. For **If-Match**, include the quotes from the latest GET ETag. Use **view=manage** for shop, design and catalog edits.',
+    '4. Use a fresh **Idempotency-Key** for each cart addition, checkout and payment. Reuse it only for an identical retry.',
+    '5. For checkout, copy **data.version** from the cart into **cart_version** and select cart item IDs. All amounts are in USD cents.',
+    'For errors, check **code**, **detail** and **errors[].pointer**. Select an example under a response status to see common causes.',
+  ].join('\n\n');
   const html = readFileSync('index.html', 'utf8').replace('data-mode="preview"', 'data-mode="live"');
 
   router.use('/assets', serveStatic(resolve('assets')));

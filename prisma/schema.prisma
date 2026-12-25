@@ -23,7 +23,22 @@ model CartItem {
   @@map("cart_items")
 }
 
+model CartAddition {
+  cartId     String   @map("cart_id") @db.Uuid
+  requestKey String   @map("request_key") @db.VarChar(128)
+  variantId  String   @map("variant_id") @db.Uuid
+  qty        Int      @db.SmallInt
+  result     String
+  expiresAt  DateTime @default(dbgenerated("(clock_timestamp() + '24:00:00'::interval)")) @map("expires_at") @db.Timestamptz(6)
+  cart       Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([cartId, requestKey])
+  @@index([expiresAt], map: "cart_additions_expiry")
+  @@map("cart_additions")
+}
+
 model Cart {
+  additions CartAddition[]
   id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime   @default(now()) @map("updated_at") @db.Timestamptz(6)
@@ -218,7 +233,22 @@ model Shop {
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model PurchaseReplay {
+  userId     String   @map("user_id") @db.Uuid
+  target     String   @db.VarChar(96)
+  requestKey String   @map("request_key") @db.VarChar(128)
+  payload    String
+  result     String
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(6)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@id([userId, target, requestKey])
+  @@index([expiresAt], map: "purchase_replays_expiry")
+  @@map("purchase_replays")
+}
+
 model User {
+  purchaseReplays PurchaseReplay[]
   sessions     AuthSession[]
   id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)

@@ -18,18 +18,32 @@ servers:
   - url: /api/v1
     description: Same origin as Swagger UI (requires Express backend)
 tags:
-  - name: Authentication
-  - name: Carts
-  - name: Categories
   - name: Discovery
-  - name: Orders
-  - name: Payments
-  - name: Product Variants
-  - name: Products
-  - name: Shop Design
-  - name: Shop Orders
+    description: Find the links and actions available to the current caller.
+  - name: Authentication
+    description: Register, sign in with credentials, refresh tokens or sign out.
+  - name: Profile
+    description: Read your profile before editing or closing the account.
   - name: Shops
-  - name: Users
+    description: Create an inactive shop, then set its status to active to publish it.
+  - name: Shop Design
+    description: Use the design ETag for partial updates or full replacement.
+  - name: Categories
+    description: Create categories within a shop and detach products before deleting a category.
+  - name: Products
+    description: Create a draft with an initial variant, then publish it in an active shop.
+  - name: Product Variants
+    description: Manage SKUs, attributes, prices in USD cents and stock quantities.
+  - name: Product Categories
+    description: Link products and categories in the same shop. PUT and DELETE take no body.
+  - name: Cart
+    description: Add a variant, then use the cart item ID to change quantity or remove it.
+  - name: Orders
+    description: Copy data.version from the cart into cart_version and use cart item IDs. Checkout does not reserve stock.
+  - name: Payments
+    description: Simulate payment with the order ID. Only successful payment reduces stock.
+  - name: Shop Orders
+    description: Review purchased items. After payment the seller can advance fulfillment one step at a time.
 security:
   - bearerAuth: []
 paths:
@@ -37,7 +51,8 @@ paths:
     get:
       tags:
         - Discovery
-      summary: Get Entry Point
+      x-display-order: 1
+      summary: Discover the API
       operationId: getRoot
       description: Public; authenticated callers also receive authorized entry points. Anonymous response
         is public cacheable for up to 60 seconds. Authenticated responses are private, no-store.
@@ -113,18 +128,10 @@ paths:
           $ref: '#/components/responses/NotModified'
         '400':
           $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -132,8 +139,9 @@ paths:
   /users:
     post:
       tags:
-        - Users
-      summary: Register user
+        - Authentication
+      x-display-order: 1
+      summary: Register a new account
       operationId: postUsers
       description: 'Public. No account required. Domain rule: 409 email conflict (generic detail).'
       security: []
@@ -182,14 +190,14 @@ paths:
                 actions: []
         '400':
           $ref: '#/components/responses/Error400'
-        '404':
-          $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
         '409':
           $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -204,7 +212,8 @@ paths:
     post:
       tags:
         - Authentication
-      summary: Issue or refresh access and refresh tokens
+      x-display-order: 2
+      summary: Log in or refresh a session
       operationId: postAuthTokens
       description: >-
         Sign in with credentials or exchange a single-use refresh token for a new pair.
@@ -258,12 +267,12 @@ paths:
                     headers: []
         '400':
           $ref: '#/components/responses/Error400'
-        '404':
-          $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -278,7 +287,8 @@ paths:
     delete:
       tags:
         - Authentication
-      summary: Revoke current token grant
+      x-display-order: 3
+      summary: Log out of this session
       operationId: deleteAuthTokensCurrent
       description: 'Authenticated current user; resource access is restricted to their own data. Domain
         rule: revokes current access and associated refresh grant; expired/revoked credential may
@@ -296,10 +306,6 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
@@ -313,8 +319,9 @@ paths:
   /users/me:
     get:
       tags:
-        - Users
-      summary: Get User Private
+        - Profile
+      x-display-order: 1
+      summary: Get my profile
       operationId: getUsersMe
       description: Authenticated current user; resource access is restricted to their own data.
       security:
@@ -349,24 +356,19 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
           $ref: '#/components/responses/Error503'
     patch:
       tags:
-        - Users
-      summary: Update User Private
+        - Profile
+      x-display-order: 2
+      summary: Update my profile
       operationId: patchUsersMe
       description: >-
         Copy the ETag from GET /users/me into If-Match, including the quotes.
@@ -415,10 +417,6 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
@@ -427,6 +425,8 @@ paths:
           $ref: '#/components/responses/Error409'
         '412':
           $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -441,8 +441,9 @@ paths:
           $ref: '#/components/responses/Error503'
     delete:
       tags:
-        - Users
-      summary: Close the current account and revoke all sessions
+        - Profile
+      x-display-order: 3
+      summary: Close my account and revoke all sessions
       operationId: deleteUsersMe
       description: >-
         Supply the quoted ETag from GET /users/me in If-Match. Closing the account
@@ -464,10 +465,6 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
@@ -488,9 +485,10 @@ paths:
     get:
       tags:
         - Shops
-      summary: List Shop Owner collection
+      x-display-order: 2
+      summary: List my shops
       operationId: getUsersMeShops
-      description: Authenticated current user; resource access is restricted to their own data.
+      description: List your shops, including archived shops. Use status to narrow results. Follow the next link with the same filters and sort order.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -522,7 +520,7 @@ paths:
                       owner_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                     links:
                       - rel: self
-                        href: /api/v1/shops/59f16047-f943-4ba2-8c98-a6cb436ab45d
+                        href: /api/v1/shops/59f16047-f943-4ba2-8c98-a6cb436ab45d?view=manage
                         type: application/vnd.online-shop.v1+json
                     actions: []
                 links:
@@ -537,16 +535,10 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -555,10 +547,10 @@ paths:
     get:
       tags:
         - Shops
-      summary: List Shop Public collection
+      x-display-order: 5
+      summary: Browse active shops
       operationId: getShops
-      description: Public. No account required. Anonymous response is public cacheable for up to 60
-        seconds. Authenticated responses are private, no-store.
+      description: Browse active shops. Search title, slug or description with q. Follow the next link for another page.
       security: []
       x-access-policy: Public. No account required.
       parameters:
@@ -614,14 +606,10 @@ paths:
           $ref: '#/components/responses/NotModified'
         '400':
           $ref: '#/components/responses/Error400'
-        '404':
-          $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -629,10 +617,10 @@ paths:
     post:
       tags:
         - Shops
-      summary: Create Shop Owner
+      x-display-order: 1
+      summary: Create a shop
       operationId: postShops
-      description: 'Authenticated current user; resource access is restricted to their own data. Domain
-        rule: 409 slug conflict.'
+      description: Sign in first. Creates an inactive shop and its default light design together. The slug must be unique among non-archived shops. Use Location to read the owner view.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -656,7 +644,7 @@ paths:
                 type: string
                 format: uri-reference
               description: URI of newly created resource.
-              example: /api/v1/shops/59f16047-f943-4ba2-8c98-a6cb436ab45d
+              example: /api/v1/shops/59f16047-f943-4ba2-8c98-a6cb436ab45d?view=manage
             ETag:
               $ref: '#/components/headers/ETag'
           content:
@@ -669,21 +657,19 @@ paths:
                   created_at: 2026-12-19T12:00:00Z
                   updated_at: 2026-12-19T12:00:00Z
                   title: Example shop
-                  description: Example description
+                  description: ''
                   slug: example-shop
                   status: inactive
                   owner_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                 links:
                   - rel: self
-                    href: /api/v1/shops/59f16047-f943-4ba2-8c98-a6cb436ab45d
+                    href: /api/v1/shops/59f16047-f943-4ba2-8c98-a6cb436ab45d?view=manage
                     type: application/vnd.online-shop.v1+json
                 actions: []
         '400':
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
@@ -692,6 +678,8 @@ paths:
           $ref: '#/components/responses/Error406'
         '409':
           $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -706,11 +694,10 @@ paths:
     get:
       tags:
         - Shops
-      summary: Get Shop
+      x-display-order: 3
+      summary: Get a shop
       operationId: getShopsShopId
-      description: 'Public published representation by default; view=manage requires owner of the target
-        shop. Domain rule: 404 nonpublic without manage. Anonymous response is public cacheable for
-        up to 60 seconds. Authenticated responses are private, no-store.'
+      description: Leave view blank for a public active shop. Owners can select manage to see private fields and copy the ETag for shop updates or archival.
       security:
         - {}
         - bearerAuth: []
@@ -759,16 +746,12 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -776,9 +759,10 @@ paths:
     patch:
       tags:
         - Shops
-      summary: Update Shop Owner
+      x-display-order: 4
+      summary: Update or publish a shop
       operationId: patchShopsShopId
-      description: 'Authenticated owner of the target shop. Domain rule: 409 slug or state conflict.'
+      description: Use the shop ETag from GET with view=manage. Set status to active to publish or inactive to hide. Archived shops cannot be changed.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the target shop.
@@ -792,7 +776,7 @@ paths:
             schema:
               $ref: '#/components/schemas/ShopPatch'
             example:
-              title: Example shop
+              status: active
       responses:
         '200':
           description: Successful response
@@ -817,15 +801,13 @@ paths:
                   owner_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                 links:
                   - rel: self
-                    href: /api/v1/shops/59f16047-f943-4ba2-8c98-a6cb436ab45d
+                    href: /api/v1/shops/59f16047-f943-4ba2-8c98-a6cb436ab45d?view=manage
                     type: application/vnd.online-shop.v1+json
                 actions: []
         '400':
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
@@ -836,6 +818,8 @@ paths:
           $ref: '#/components/responses/Error409'
         '412':
           $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -851,7 +835,8 @@ paths:
     delete:
       tags:
         - Shops
-      summary: Delete or archive Shops
+      x-display-order: 6
+      summary: Archive a shop
       operationId: deleteShopsShopId
       description: 'Authenticated owner of the target shop. Domain rule: 409 unresolved orders.
         Archive/remove from public catalog; historical order snapshots preserved.'
@@ -871,8 +856,6 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
@@ -895,11 +878,10 @@ paths:
     get:
       tags:
         - Shop Design
-      summary: Get Shop Design
+      x-display-order: 1
+      summary: Get a shop design
       operationId: getShopsShopIdDesign
-      description: Public published representation by default; view=manage requires owner of the target
-        shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
-        are private, no-store.
+      description: Public designs require an active shop. Owners can use view=manage to obtain the design ETag for PUT or PATCH. The shop ETag is different.
       security:
         - {}
         - bearerAuth: []
@@ -930,14 +912,14 @@ paths:
                   theme_type: light
                   font_family: Inter
                   font_size: 16
-                  primary_color: '#242424'
-                  background_color: '#242424'
-                  text_color: '#242424'
-                  button_color: '#242424'
-                  button_text_color: '#242424'
+                  primary_color: '#2457DB'
+                  background_color: '#FFFFFF'
+                  text_color: '#182035'
+                  button_color: '#2457DB'
+                  button_text_color: '#FFFFFF'
                   button_border_radius: 8
-                  card_background_color: '#242424'
-                  card_border_radius: 12
+                  card_background_color: '#FFFFFF'
+                  card_border_radius: 8
                 links:
                   - rel: self
                     href: /api/v1/shops/59f16047-f943-4ba2-8c98-a6cb436ab45d/design
@@ -949,16 +931,12 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -966,9 +944,10 @@ paths:
     put:
       tags:
         - Shop Design
-      summary: Replace Shop Design
+      x-display-order: 3
+      summary: Replace a shop design
       operationId: putShopsShopIdDesign
-      description: 'Authenticated owner of the target shop. Domain rule: complete replacement.'
+      description: Replace all eleven fields. Use the design ETag from GET with view=manage.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the target shop.
@@ -984,15 +963,15 @@ paths:
             example:
               theme_type: light
               font_family: Inter
-              font_size: 8
-              primary_color: '#242424'
-              background_color: '#242424'
-              text_color: '#242424'
-              button_color: '#242424'
-              button_text_color: '#242424'
-              button_border_radius: 1
-              card_background_color: '#242424'
-              card_border_radius: 1
+              font_size: 16
+              primary_color: '#2457DB'
+              background_color: '#FFFFFF'
+              text_color: '#182035'
+              button_color: '#2457DB'
+              button_text_color: '#FFFFFF'
+              button_border_radius: 8
+              card_background_color: '#FFFFFF'
+              card_border_radius: 8
       responses:
         '200':
           description: Successful response
@@ -1013,25 +992,23 @@ paths:
                   theme_type: light
                   font_family: Inter
                   font_size: 16
-                  primary_color: '#242424'
-                  background_color: '#242424'
-                  text_color: '#242424'
-                  button_color: '#242424'
-                  button_text_color: '#242424'
+                  primary_color: '#2457DB'
+                  background_color: '#FFFFFF'
+                  text_color: '#182035'
+                  button_color: '#2457DB'
+                  button_text_color: '#FFFFFF'
                   button_border_radius: 8
-                  card_background_color: '#242424'
-                  card_border_radius: 12
+                  card_background_color: '#FFFFFF'
+                  card_border_radius: 8
                 links:
                   - rel: self
-                    href: /api/v1/shops/59f16047-f943-4ba2-8c98-a6cb436ab45d/design
+                    href: /api/v1/shops/59f16047-f943-4ba2-8c98-a6cb436ab45d/design?view=manage
                     type: application/vnd.online-shop.v1+json
                 actions: []
         '400':
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
@@ -1040,6 +1017,8 @@ paths:
           $ref: '#/components/responses/Error406'
         '412':
           $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -1055,9 +1034,10 @@ paths:
     patch:
       tags:
         - Shop Design
-      summary: Update Shop Design
+      x-display-order: 2
+      summary: Update design fields
       operationId: patchShopsShopIdDesign
-      description: Authenticated owner of the target shop.
+      description: Send only changed fields. Use the design ETag from GET with view=manage.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the target shop.
@@ -1092,25 +1072,23 @@ paths:
                   theme_type: light
                   font_family: Inter
                   font_size: 16
-                  primary_color: '#242424'
-                  background_color: '#242424'
-                  text_color: '#242424'
-                  button_color: '#242424'
-                  button_text_color: '#242424'
+                  primary_color: '#2457DB'
+                  background_color: '#FFFFFF'
+                  text_color: '#182035'
+                  button_color: '#2457DB'
+                  button_text_color: '#FFFFFF'
                   button_border_radius: 8
-                  card_background_color: '#242424'
-                  card_border_radius: 12
+                  card_background_color: '#FFFFFF'
+                  card_border_radius: 8
                 links:
                   - rel: self
-                    href: /api/v1/shops/59f16047-f943-4ba2-8c98-a6cb436ab45d/design
+                    href: /api/v1/shops/59f16047-f943-4ba2-8c98-a6cb436ab45d/design?view=manage
                     type: application/vnd.online-shop.v1+json
                 actions: []
         '400':
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
@@ -1119,6 +1097,8 @@ paths:
           $ref: '#/components/responses/Error406'
         '412':
           $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -1135,7 +1115,8 @@ paths:
     get:
       tags:
         - Products
-      summary: List Product collection
+      x-display-order: 5
+      summary: List public products
       operationId: getProducts
       description: Public. No account required. Anonymous response is public cacheable for up to 60
         seconds. Authenticated responses are private, no-store.
@@ -1173,13 +1154,13 @@ paths:
                       created_at: 2026-12-19T12:00:00Z
                       updated_at: 2026-12-19T12:00:00Z
                       shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      title: Example shop
+                      title: Classic T-Shirt
                       description: Example description
-                      slug: example-shop
+                      slug: classic-t-shirt
                       images: []
                       status: active
                       is_available: true
-                      min_price: 500000
+                      min_price: 2500
                     links:
                       - rel: self
                         href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -1203,14 +1184,10 @@ paths:
           $ref: '#/components/responses/NotModified'
         '400':
           $ref: '#/components/responses/Error400'
-        '404':
-          $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -1219,7 +1196,8 @@ paths:
     get:
       tags:
         - Products
-      summary: List Product collection
+      x-display-order: 2
+      summary: List products in a shop
       operationId: getShopsShopIdProducts
       description: Public published representation by default; view=manage requires owner of the target
         shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
@@ -1262,13 +1240,13 @@ paths:
                       created_at: 2026-12-19T12:00:00Z
                       updated_at: 2026-12-19T12:00:00Z
                       shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      title: Example shop
+                      title: Classic T-Shirt
                       description: Example description
-                      slug: example-shop
+                      slug: classic-t-shirt
                       images: []
                       status: active
                       is_available: true
-                      min_price: 500000
+                      min_price: 2500
                     links:
                       - rel: self
                         href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -1302,8 +1280,6 @@ paths:
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -1311,9 +1287,13 @@ paths:
     post:
       tags:
         - Products
-      summary: Create Product
+      x-display-order: 1
+      summary: Create a product with its first variant
       operationId: postShopsShopIdProducts
-      description: 'Authenticated owner of the target shop. Domain rule: 409 sku/slug conflict.'
+      description: |
+        Owners create a draft and initial variant together. Prices use integer USD cents.
+        An unavailable slug or SKU returns 409 and neither record is created.
+        Save the quoted ETag for the next edit.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the target shop.
@@ -1326,15 +1306,15 @@ paths:
             schema:
               $ref: '#/components/schemas/ProductCreate'
             example:
-              title: Example shop
-              slug: example-shop
+              title: Classic T-Shirt
+              slug: classic-t-shirt
               initial_variant:
                 sku: SHIRT-BLK-XL
                 attributes:
                   color: black
                   size: XL
-                price: 500000
-                qty: 1
+                price: 2500
+                qty: 10
       responses:
         '201':
           description: Resource created
@@ -1346,7 +1326,7 @@ paths:
                 type: string
                 format: uri-reference
               description: URI of newly created resource.
-              example: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d
+              example: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d?view=manage
             ETag:
               $ref: '#/components/headers/ETag'
           content:
@@ -1359,22 +1339,22 @@ paths:
                   created_at: 2026-12-19T12:00:00Z
                   updated_at: 2026-12-19T12:00:00Z
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  title: Example shop
+                  title: Classic T-Shirt
                   description: Example description
-                  slug: example-shop
+                  slug: classic-t-shirt
                   images: []
                   status: draft
-                  is_available: true
-                  min_price: 500000
+                  is_available: false
+                  min_price: 2500
                 links:
                   - rel: self
-                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d
+                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d?view=manage
                     type: application/vnd.online-shop.v1+json
                   - rel: variants
-                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/variants
+                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/variants?view=manage
                     type: application/vnd.online-shop.v1+json
                   - rel: categories
-                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/categories
+                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/categories?view=manage
                     type: application/vnd.online-shop.v1+json
                 actions: []
         '400':
@@ -1391,6 +1371,8 @@ paths:
           $ref: '#/components/responses/Error406'
         '409':
           $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -1405,7 +1387,8 @@ paths:
     get:
       tags:
         - Products
-      summary: Get Product
+      x-display-order: 3
+      summary: Get a product
       operationId: getProductsProductId
       description: Public published representation by default; view=manage requires owner of the target
         shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
@@ -1438,13 +1421,13 @@ paths:
                   created_at: 2026-12-19T12:00:00Z
                   updated_at: 2026-12-19T12:00:00Z
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  title: Example shop
+                  title: Classic T-Shirt
                   description: Example description
-                  slug: example-shop
+                  slug: classic-t-shirt
                   images: []
                   status: active
                   is_available: true
-                  min_price: 500000
+                  min_price: 2500
                 links:
                   - rel: self
                     href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -1470,8 +1453,6 @@ paths:
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -1479,9 +1460,12 @@ paths:
     patch:
       tags:
         - Products
-      summary: Update Product
+      x-display-order: 4
+      summary: Update or publish a product
       operationId: patchProductsProductId
-      description: 'Authenticated owner of the target shop. Domain rule: 409 slug/state.'
+      description: |
+        Supply the quoted management ETag in If-Match. Only draft and active are accepted.
+        A product is public when both it and its shop are active. Archived products are read-only.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the target shop.
@@ -1495,7 +1479,7 @@ paths:
             schema:
               $ref: '#/components/schemas/ProductPatch'
             example:
-              title: Example shop
+              status: active
       responses:
         '200':
           description: Successful response
@@ -1514,22 +1498,22 @@ paths:
                   created_at: 2026-12-19T12:00:00Z
                   updated_at: 2026-12-19T12:00:00Z
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  title: Example shop
+                  title: Classic T-Shirt
                   description: Example description
-                  slug: example-shop
+                  slug: classic-t-shirt
                   images: []
-                  status: draft
+                  status: active
                   is_available: true
-                  min_price: 500000
+                  min_price: 2500
                 links:
                   - rel: self
-                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d
+                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d?view=manage
                     type: application/vnd.online-shop.v1+json
                   - rel: variants
-                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/variants
+                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/variants?view=manage
                     type: application/vnd.online-shop.v1+json
                   - rel: categories
-                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/categories
+                    href: /api/v1/products/59f16047-f943-4ba2-8c98-a6cb436ab45d/categories?view=manage
                     type: application/vnd.online-shop.v1+json
                 actions: []
         '400':
@@ -1548,6 +1532,8 @@ paths:
           $ref: '#/components/responses/Error409'
         '412':
           $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -1563,7 +1549,8 @@ paths:
     delete:
       tags:
         - Products
-      summary: Delete or archive Products
+      x-display-order: 6
+      summary: Archive a product
       operationId: deleteProductsProductId
       description: 'Authenticated owner of the target shop. Domain rule: archive, history retained.
         Archive/remove from public catalog; historical order snapshots preserved.'
@@ -1591,6 +1578,8 @@ paths:
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
+        '409':
+          $ref: '#/components/responses/Error409'
         '412':
           $ref: '#/components/responses/Error412'
         '428':
@@ -1605,11 +1594,13 @@ paths:
     get:
       tags:
         - Product Variants
-      summary: List Product Variant collection
+      x-display-order: 1
+      summary: List product variants
       operationId: getProductsProductIdVariants
-      description: Public published representation by default; view=manage requires owner of the target
-        shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
-        are private, no-store.
+      description: |
+        Public reads show non-archived variants of active products in active shops.
+        Owners can use view=manage to see SKU, quantity and read-only archived variants.
+        Anonymous responses are cacheable for 60 seconds. Authenticated responses are private.
       security:
         - {}
         - bearerAuth: []
@@ -1644,9 +1635,9 @@ paths:
                       updated_at: 2026-12-19T12:00:00Z
                       product_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       attributes:
-                        color: black
-                        size: XL
-                      price: 500000
+                        color: blue
+                        size: M
+                      price: 2700
                       is_available: true
                     links:
                       - rel: self
@@ -1675,8 +1666,6 @@ paths:
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -1684,9 +1673,13 @@ paths:
     post:
       tags:
         - Product Variants
-      summary: Create Product Variant Owner
+      x-display-order: 2
+      summary: Create a product variant
       operationId: postProductsProductIdVariants
-      description: 'Authenticated owner of the target shop. Domain rule: 409 sku/duplicate attributes.'
+      description: |
+        Owners can add variants to draft and active products. Prices use integer USD cents.
+        A duplicate SKU in the shop or duplicate attributes on the product return 409.
+        Copy the quoted ETag for the next edit.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the target shop.
@@ -1699,12 +1692,12 @@ paths:
             schema:
               $ref: '#/components/schemas/VariantCreate'
             example:
-              sku: SHIRT-BLK-XL
+              sku: SHIRT-BLU-M
               attributes:
-                color: black
-                size: XL
-              price: 500000
-              qty: 1
+                color: blue
+                size: M
+              price: 2700
+              qty: 8
       responses:
         '201':
           description: Resource created
@@ -1716,7 +1709,7 @@ paths:
                 type: string
                 format: uri-reference
               description: URI of newly created resource.
-              example: /api/v1/variants/59f16047-f943-4ba2-8c98-a6cb436ab45d
+              example: /api/v1/variants/59f16047-f943-4ba2-8c98-a6cb436ab45d?view=manage
             ETag:
               $ref: '#/components/headers/ETag'
           content:
@@ -1730,15 +1723,15 @@ paths:
                   updated_at: 2026-12-19T12:00:00Z
                   product_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   attributes:
-                    color: black
-                    size: XL
-                  price: 500000
+                    color: blue
+                    size: M
+                  price: 2700
                   is_available: true
-                  sku: SHIRT-BLK-XL
-                  qty: 1
+                  sku: SHIRT-BLU-M
+                  qty: 8
                 links:
                   - rel: self
-                    href: /api/v1/variants/59f16047-f943-4ba2-8c98-a6cb436ab45d
+                    href: /api/v1/variants/59f16047-f943-4ba2-8c98-a6cb436ab45d?view=manage
                     type: application/vnd.online-shop.v1+json
                 actions: []
         '400':
@@ -1755,6 +1748,8 @@ paths:
           $ref: '#/components/responses/Error406'
         '409':
           $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -1769,11 +1764,13 @@ paths:
     get:
       tags:
         - Product Variants
-      summary: Get Product Variant
+      x-display-order: 3
+      summary: Get a product variant
       operationId: getVariantsVariantId
-      description: Public published representation by default; view=manage requires owner of the target
-        shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
-        are private, no-store.
+      description: |
+        Public reads show non-archived variants of active products in active shops.
+        Owners can use view=manage to see SKU, quantity and read-only archived variants.
+        Anonymous responses are cacheable for 60 seconds. Authenticated responses are private.
       security:
         - {}
         - bearerAuth: []
@@ -1803,9 +1800,9 @@ paths:
                   updated_at: 2026-12-19T12:00:00Z
                   product_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   attributes:
-                    color: black
-                    size: XL
-                  price: 500000
+                    color: blue
+                    size: M
+                  price: 2700
                   is_available: true
                 links:
                   - rel: self
@@ -1826,8 +1823,6 @@ paths:
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -1835,9 +1830,13 @@ paths:
     patch:
       tags:
         - Product Variants
-      summary: Update Product Variant Owner
+      x-display-order: 4
+      summary: Update a product variant
       operationId: patchVariantsVariantId
-      description: 'Authenticated owner of the target shop. Domain rule: 409 sku/attributes.'
+      description: |
+        Supply the quoted ETag from the variant management view in If-Match.
+        Send only changed fields. Attributes merge by key and the result may contain up to 20 keys.
+        Quantity and price are absolute values. Archived variants are read-only.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the target shop.
@@ -1851,7 +1850,8 @@ paths:
             schema:
               $ref: '#/components/schemas/VariantPatch'
             example:
-              sku: SHIRT-BLK-XL
+              qty: 5
+              price: 2600
       responses:
         '200':
           description: Successful response
@@ -1871,15 +1871,15 @@ paths:
                   updated_at: 2026-12-19T12:00:00Z
                   product_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   attributes:
-                    color: black
-                    size: XL
-                  price: 500000
+                    color: blue
+                    size: M
+                  price: 2600
                   is_available: true
-                  sku: SHIRT-BLK-XL
-                  qty: 1
+                  sku: SHIRT-BLU-M
+                  qty: 5
                 links:
                   - rel: self
-                    href: /api/v1/variants/59f16047-f943-4ba2-8c98-a6cb436ab45d
+                    href: /api/v1/variants/59f16047-f943-4ba2-8c98-a6cb436ab45d?view=manage
                     type: application/vnd.online-shop.v1+json
                 actions: []
         '400':
@@ -1898,6 +1898,8 @@ paths:
           $ref: '#/components/responses/Error409'
         '412':
           $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -1913,9 +1915,12 @@ paths:
     delete:
       tags:
         - Product Variants
-      summary: Delete or archive Product Variants
+      x-display-order: 5
+      summary: Archive a product variant
       operationId: deleteVariantsVariantId
-      description: 'Authenticated owner of the target shop. Domain rule: 409 last variant of saleable product.'
+      description: |
+        Supply the quoted management ETag in If-Match. The last non-archived variant of an
+        active product cannot be archived (409). Archiving preserves historical references.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the target shop.
@@ -1956,7 +1961,8 @@ paths:
     get:
       tags:
         - Categories
-      summary: List Category collection
+      x-display-order: 2
+      summary: List shop categories
       operationId: getShopsShopIdCategories
       description: Public published representation by default; view=manage requires owner of the target
         shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
@@ -1994,8 +2000,8 @@ paths:
                       created_at: 2026-12-19T12:00:00Z
                       updated_at: 2026-12-19T12:00:00Z
                       shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      name: Narek
-                      slug: example-shop
+                      name: Books
+                      slug: books
                       description: Example description
                     links:
                       - rel: self
@@ -2024,8 +2030,6 @@ paths:
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -2033,9 +2037,13 @@ paths:
     post:
       tags:
         - Categories
-      summary: Create Category
+      x-display-order: 1
+      summary: Create a category
       operationId: postShopsShopIdCategories
-      description: 'Authenticated owner of the target shop. Domain rule: 409 slug conflict.'
+      description: |
+        Owners can create categories in active and inactive shops. A duplicate slug within the
+        shop or an archived shop returns 409. Non-owners receive 403 for active shops and
+        404 for hidden shops.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the target shop.
@@ -2048,8 +2056,8 @@ paths:
             schema:
               $ref: '#/components/schemas/CategoryCreate'
             example:
-              name: Narek
-              slug: example-shop
+              name: Books
+              slug: books
       responses:
         '201':
           description: Resource created
@@ -2061,7 +2069,7 @@ paths:
                 type: string
                 format: uri-reference
               description: URI of newly created resource.
-              example: /api/v1/categories/59f16047-f943-4ba2-8c98-a6cb436ab45d
+              example: /api/v1/categories/59f16047-f943-4ba2-8c98-a6cb436ab45d?view=manage
             ETag:
               $ref: '#/components/headers/ETag'
           content:
@@ -2074,12 +2082,12 @@ paths:
                   created_at: 2026-12-19T12:00:00Z
                   updated_at: 2026-12-19T12:00:00Z
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  name: Narek
-                  slug: example-shop
+                  name: Books
+                  slug: books
                   description: Example description
                 links:
                   - rel: self
-                    href: /api/v1/categories/59f16047-f943-4ba2-8c98-a6cb436ab45d
+                    href: /api/v1/categories/59f16047-f943-4ba2-8c98-a6cb436ab45d?view=manage
                     type: application/vnd.online-shop.v1+json
                 actions: []
         '400':
@@ -2096,6 +2104,8 @@ paths:
           $ref: '#/components/responses/Error406'
         '409':
           $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -2110,7 +2120,8 @@ paths:
     get:
       tags:
         - Categories
-      summary: Get Category
+      x-display-order: 3
+      summary: Get a category
       operationId: getCategoriesCategoryId
       description: Public published representation by default; view=manage requires owner of the target
         shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
@@ -2143,8 +2154,8 @@ paths:
                   created_at: 2026-12-19T12:00:00Z
                   updated_at: 2026-12-19T12:00:00Z
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  name: Narek
-                  slug: example-shop
+                  name: Books
+                  slug: books
                   description: Example description
                 links:
                   - rel: self
@@ -2165,8 +2176,6 @@ paths:
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -2174,9 +2183,12 @@ paths:
     patch:
       tags:
         - Categories
-      summary: Update Category
+      x-display-order: 4
+      summary: Update a category
       operationId: patchCategoriesCategoryId
-      description: 'Authenticated owner of the target shop. Domain rule: 409 slug conflict.'
+      description: |
+        Use the quoted ETag from the category GET with view=manage in If-Match.
+        Send only changed fields. A duplicate slug or archived shop returns 409.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the target shop.
@@ -2190,7 +2202,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CategoryPatch'
             example:
-              name: Narek
+              name: Books
       responses:
         '200':
           description: Successful response
@@ -2209,12 +2221,12 @@ paths:
                   created_at: 2026-12-19T12:00:00Z
                   updated_at: 2026-12-19T12:00:00Z
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  name: Narek
-                  slug: example-shop
+                  name: Books
+                  slug: books
                   description: Example description
                 links:
                   - rel: self
-                    href: /api/v1/categories/59f16047-f943-4ba2-8c98-a6cb436ab45d
+                    href: /api/v1/categories/59f16047-f943-4ba2-8c98-a6cb436ab45d?view=manage
                     type: application/vnd.online-shop.v1+json
                 actions: []
         '400':
@@ -2233,6 +2245,8 @@ paths:
           $ref: '#/components/responses/Error409'
         '412':
           $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -2248,9 +2262,12 @@ paths:
     delete:
       tags:
         - Categories
-      summary: Delete or archive Categories
+      x-display-order: 5
+      summary: Delete a category
       operationId: deleteCategoriesCategoryId
-      description: 'Authenticated owner of the target shop. Domain rule: 409 while category still assigned.'
+      description: |
+        Supply the current management ETag in If-Match. Detach all products before deletion.
+        An assigned category or archived shop returns 409.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the target shop.
@@ -2290,8 +2307,9 @@ paths:
   /categories/{categoryId}/products:
     get:
       tags:
-        - Products
-      summary: List Product collection
+        - Product Categories
+      x-display-order: 3
+      summary: List products in a category
       operationId: getCategoriesCategoryIdProducts
       description: Public published representation by default; view=manage requires owner of the target
         shop. Anonymous response is public cacheable for up to 60 seconds. Authenticated responses
@@ -2333,9 +2351,9 @@ paths:
                       created_at: 2026-12-19T12:00:00Z
                       updated_at: 2026-12-19T12:00:00Z
                       shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      title: Example shop
+                      title: Hardcover edition
                       description: Example description
-                      slug: example-shop
+                      slug: books
                       images: []
                       status: active
                       is_available: true
@@ -2373,8 +2391,6 @@ paths:
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -2382,10 +2398,12 @@ paths:
   /users/me/cart:
     get:
       tags:
-        - Carts
-      summary: Get Cart
+        - Cart
+      x-display-order: 1
+      summary: Get my cart
       operationId: getUsersMeCart
-      description: Authenticated current user; resource access is restricted to their own data.
+      description: |
+        Items count sums quantities. The provisional total includes all lines at current prices in USD cents. The opaque checkout version changes with line membership, quantities, prices and availability.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -2409,7 +2427,7 @@ paths:
                   user_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   items_count: 1
                   version: cart-version-1
-                  total_amount: 500000
+                  total_amount: 2700
                 links:
                   - rel: self
                     href: /api/v1/users/me/cart
@@ -2437,16 +2455,14 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
+        '409':
+          $ref: '#/components/responses/Error409'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -2454,10 +2470,12 @@ paths:
   /users/me/cart/items:
     get:
       tags:
-        - Carts
-      summary: List Cart Item collection
+        - Cart
+      x-display-order: 3
+      summary: List my cart items
       operationId: getUsersMeCartItems
-      description: Authenticated current user; resource access is restricted to their own data.
+      description: |
+        Items are sorted by creation time and ID, oldest first by default. Each line uses the current price and indicates whether the full quantity is available.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -2486,8 +2504,8 @@ paths:
                       variant_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       qty: 1
-                      unit_price: 500000
-                      amount: 500000
+                      unit_price: 2700
+                      amount: 2700
                       is_available: true
                     links:
                       - rel: self
@@ -2506,27 +2524,26 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
+        '409':
+          $ref: '#/components/responses/Error409'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
           $ref: '#/components/responses/Error503'
     post:
       tags:
-        - Carts
-      summary: Create Cart Item
+        - Cart
+      x-display-order: 2
+      summary: Add a variant to my cart
       operationId: postUsersMeCartItems
-      description: 'Authenticated current user; resource access is restricted to their own data. Domain
-        rule: 409 duplicate/unavailable.'
+      description: |
+        Use a new Idempotency-Key for each addition. Repeat the same key and payload within 24 hours to replay the original result. A changed payload, duplicate variant or unavailable quantity returns 409. For an in-flight retry, follow Retry-After. Adding an item does not reserve stock.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -2569,8 +2586,8 @@ paths:
                   variant_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   qty: 1
-                  unit_price: 500000
-                  amount: 500000
+                  unit_price: 2700
+                  amount: 2700
                   is_available: true
                 links:
                   - rel: self
@@ -2581,8 +2598,6 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
@@ -2591,6 +2606,8 @@ paths:
           $ref: '#/components/responses/Error406'
         '409':
           $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -2604,10 +2621,12 @@ paths:
   /users/me/cart/items/{itemId}:
     get:
       tags:
-        - Carts
-      summary: Get Cart Item
+        - Cart
+      x-display-order: 4
+      summary: Get a cart item
       operationId: getUsersMeCartItemsItemId
-      description: Authenticated current user; resource access is restricted to their own data.
+      description: |
+        Copy the quoted ETag for PATCH or DELETE. A missing item or an item in another cart returns 404.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -2635,8 +2654,8 @@ paths:
                   variant_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   qty: 1
-                  unit_price: 500000
-                  amount: 500000
+                  unit_price: 2700
+                  amount: 2700
                   is_available: true
                 links:
                   - rel: self
@@ -2647,27 +2666,26 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
+        '409':
+          $ref: '#/components/responses/Error409'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
           $ref: '#/components/responses/Error503'
     patch:
       tags:
-        - Carts
-      summary: Update Cart Item
+        - Cart
+      x-display-order: 5
+      summary: Set a cart item quantity
       operationId: patchUsersMeCartItemsItemId
-      description: 'Authenticated current user; resource access is restricted to their own data. Domain
-        rule: 409 stock/availability.'
+      description: |
+        Use the item ETag in If-Match. Supply the new absolute quantity from 1 to 999. A stale version returns 412. An unavailable quantity returns 409.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -2681,7 +2699,7 @@ paths:
             schema:
               $ref: '#/components/schemas/CartItemPatch'
             example:
-              qty: 1
+              qty: 2
       responses:
         '200':
           description: Successful response
@@ -2703,9 +2721,9 @@ paths:
                   product_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   variant_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  qty: 1
-                  unit_price: 500000
-                  amount: 500000
+                  qty: 2
+                  unit_price: 2700
+                  amount: 5400
                   is_available: true
                 links:
                   - rel: self
@@ -2716,8 +2734,6 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
@@ -2728,6 +2744,8 @@ paths:
           $ref: '#/components/responses/Error409'
         '412':
           $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -2742,10 +2760,12 @@ paths:
           $ref: '#/components/responses/Error503'
     delete:
       tags:
-        - Carts
-      summary: Delete or archive Carts
+        - Cart
+      x-display-order: 6
+      summary: Remove a cart item
       operationId: deleteUsersMeCartItemsItemId
-      description: Authenticated current user; resource access is restricted to their own data.
+      description: |
+        Supply the quoted cart item ETag in If-Match. Unavailable items can still be removed.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -2762,8 +2782,6 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
@@ -2784,7 +2802,8 @@ paths:
     get:
       tags:
         - Orders
-      summary: List Order collection
+      x-display-order: 2
+      summary: List my orders
       operationId: getOrders
       description: Authenticated current user; resource access is restricted to their own data.
       security:
@@ -2815,7 +2834,7 @@ paths:
                       updated_at: 2026-12-19T12:00:00Z
                       user_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       status: pending
-                      total_amount: 500000
+                      total_amount: 2700
                       payment_status: unpaid
                     links:
                       - rel: self
@@ -2846,16 +2865,10 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '404':
-          $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -2863,11 +2876,15 @@ paths:
     post:
       tags:
         - Orders
-      summary: Create Order
+      x-display-order: 1
+      summary: Check out selected cart items
       operationId: postOrders
-      description: Buyer only. Check cart_version, selected items, availability and prices. On conflict
-        respond 409. Atomically create the order, split by shop, snapshot items and remove selected
-        cart lines. Stock is unchanged.
+      description: |
+        Use the version from GET /users/me/cart and 1 to 100 distinct cart line IDs
+        from GET /users/me/cart/items. Prices, ownership and availability are checked together.
+        Only selected lines are removed. Each shop gets one shop order. Stock remains unchanged.
+        Retry the same selection and version with the same Idempotency-Key for up to 24 hours.
+        After a conflict, review the cart and use a new key for a new checkout.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated current user; resource access is restricted to their own data.
@@ -2908,7 +2925,7 @@ paths:
                   updated_at: 2026-12-19T12:00:00Z
                   user_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   status: pending
-                  total_amount: 500000
+                  total_amount: 2700
                   payment_status: unpaid
                 links:
                   - rel: self
@@ -2931,8 +2948,6 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
@@ -2941,6 +2956,8 @@ paths:
           $ref: '#/components/responses/Error406'
         '409':
           $ref: '#/components/responses/Error409'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -2955,7 +2972,8 @@ paths:
     get:
       tags:
         - Orders
-      summary: Get Order
+      x-display-order: 3
+      summary: Get my order
       operationId: getOrdersOrderId
       description: Authenticated buyer of this order.
       security:
@@ -2980,7 +2998,7 @@ paths:
                   updated_at: 2026-12-19T12:00:00Z
                   user_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   status: pending
-                  total_amount: 500000
+                  total_amount: 2700
                   payment_status: unpaid
                 links:
                   - rel: self
@@ -3003,16 +3021,12 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -3020,8 +3034,9 @@ paths:
   /orders/{orderId}/shop-orders:
     get:
       tags:
-        - Shop Orders
-      summary: List Shop Order collection
+        - Orders
+      x-display-order: 4
+      summary: List the shop orders in my purchase
       operationId: getOrdersOrderIdShopOrders
       description: Authenticated buyer of this order.
       security:
@@ -3054,7 +3069,7 @@ paths:
                       order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       status: pending
-                      subtotal: 500000
+                      subtotal: 2700
                     links:
                       - rel: self
                         href: /api/v1/shop-orders/59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -3072,16 +3087,12 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -3090,9 +3101,12 @@ paths:
     get:
       tags:
         - Shop Orders
-      summary: List Shop Order collection
+      x-display-order: 1
+      summary: List sales for my shop
       operationId: getShopsShopIdOrders
-      description: Authenticated owner of the relevant shop order.
+      description: |
+        Shop owner only. Only this shop’s orders and subtotals are returned.
+        Use the shop order ID to inspect its items or advance fulfillment.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the relevant shop order.
@@ -3123,7 +3137,7 @@ paths:
                       order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                       status: pending
-                      subtotal: 500000
+                      subtotal: 2700
                     links:
                       - rel: self
                         href: /api/v1/shop-orders/59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -3141,16 +3155,12 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -3159,7 +3169,8 @@ paths:
     get:
       tags:
         - Shop Orders
-      summary: Get Shop Order
+      x-display-order: 2
+      summary: Get a shop order
       operationId: getShopOrdersShopOrderId
       description: Buyer or owner of the relevant shop order, scoped to that shop.
       security:
@@ -3187,7 +3198,7 @@ paths:
                   order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   status: pending
-                  subtotal: 500000
+                  subtotal: 2700
                 links:
                   - rel: self
                     href: /api/v1/shop-orders/59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -3197,16 +3208,12 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -3214,11 +3221,13 @@ paths:
     patch:
       tags:
         - Shop Orders
-      summary: Update Shop Order
+      x-display-order: 4
+      summary: Advance fulfillment by one step
       operationId: patchShopOrdersShopOrderId
-      description: 'Authenticated owner of the relevant shop order. Domain rule: 409 invalid transition /
-        unpaid fulfillment. Advance fulfillment only: pending → confirmed → processing → shipped →
-        delivered. Must be paid before fulfillment; no direct aggregate changes.'
+      description: |
+        Only the shop owner may advance a paid shop order. Supply the quoted ETag from
+        GET /shop-orders/{shopOrderId} after payment. Send exactly the next status in the sequence
+        pending → confirmed → processing → shipped → delivered. Use each new ETag for the following step.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated owner of the relevant shop order.
@@ -3252,8 +3261,8 @@ paths:
                   updated_at: 2026-12-19T12:00:00Z
                   order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
                   shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  status: pending
-                  subtotal: 500000
+                  status: confirmed
+                  subtotal: 2700
                 links:
                   - rel: self
                     href: /api/v1/shop-orders/59f16047-f943-4ba2-8c98-a6cb436ab45d
@@ -3263,8 +3272,6 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
@@ -3275,6 +3282,8 @@ paths:
           $ref: '#/components/responses/Error409'
         '412':
           $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
         '415':
           $ref: '#/components/responses/Error415'
         '422':
@@ -3291,9 +3300,12 @@ paths:
     get:
       tags:
         - Shop Orders
-      summary: List Order Item collection
+      x-display-order: 3
+      summary: List purchased item snapshots
       operationId: getShopOrdersShopOrderIdItems
-      description: Buyer or owner of the relevant shop order, scoped to that shop.
+      description: |
+        The buyer and the relevant shop owner can read the saved product title, variant
+        attributes, quantity and price. Later changes to the catalog do not change these values.
       security:
         - bearerAuth: []
       x-access-policy: Buyer or owner of the relevant shop order, scoped to that shop.
@@ -3326,8 +3338,8 @@ paths:
                         color: black
                         size: XL
                       qty: 1
-                      unit_price: 500000
-                      total_amount: 500000
+                      unit_price: 2700
+                      total_amount: 2700
                     links:
                       - rel: collection
                         href: /api/v1/shop-orders/59f16047-f943-4ba2-8c98-a6cb436ab45d/items
@@ -3345,16 +3357,12 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -3363,13 +3371,15 @@ paths:
     post:
       tags:
         - Payments
-      summary: Simulate payment
+      x-display-order: 1
+      summary: Simulate an order payment
       operationId: postOrdersOrderIdPayments
-      description: Buyer only. No body. Charge the order total in simulation only. Lock the order and all
-        variants in a PostgreSQL transaction. On success record succeeded, mark paid and decrement
-        all quantities exactly once. Insufficient stock or already paid with a new key gives 409. A
-        failed simulation leaves the order unpaid and stock intact. Replay the original result for
-        identical retries.
+      description: |
+        Buyer only. Send an Idempotency-Key without a request body. The local simulator
+        uses the saved order total. A successful payment reduces stock once. A declined attempt
+        returns 201 with status failed and leaves stock unchanged. Use a new key for a new attempt.
+        Repeating the original key replays the result for seven days. An already paid order with
+        a new key or insufficient availability returns 409.
       security:
         - bearerAuth: []
       x-access-policy: Authenticated buyer of this order.
@@ -3400,7 +3410,7 @@ paths:
                   created_at: 2026-12-19T12:00:00Z
                   updated_at: 2026-12-19T12:00:00Z
                   order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  amount: 500000
+                  amount: 2700
                   status: succeeded
                 links:
                   - rel: self
@@ -3411,8 +3421,6 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
@@ -3425,16 +3433,13 @@ paths:
           $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
-        '502':
-          $ref: '#/components/responses/Error502'
         '503':
           $ref: '#/components/responses/Error503'
-        '504':
-          $ref: '#/components/responses/Error504'
     get:
       tags:
         - Payments
-      summary: List Payment collection
+      x-display-order: 2
+      summary: List payment attempts
       operationId: getOrdersOrderIdPayments
       description: Authenticated buyer of this order.
       security:
@@ -3465,7 +3470,7 @@ paths:
                       created_at: 2026-12-19T12:00:00Z
                       updated_at: 2026-12-19T12:00:00Z
                       order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      amount: 500000
+                      amount: 2700
                       status: succeeded
                     links:
                       - rel: self
@@ -3484,29 +3489,22 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
-        '502':
-          $ref: '#/components/responses/Error502'
         '503':
           $ref: '#/components/responses/Error503'
-        '504':
-          $ref: '#/components/responses/Error504'
   /payments/{paymentId}:
     get:
       tags:
         - Payments
-      summary: Get Payment
+      x-display-order: 3
+      summary: Get a payment attempt
       operationId: getPaymentsPaymentId
       description: Authenticated buyer of this order.
       security:
@@ -3530,7 +3528,7 @@ paths:
                   created_at: 2026-12-19T12:00:00Z
                   updated_at: 2026-12-19T12:00:00Z
                   order_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                  amount: 500000
+                  amount: 2700
                   status: succeeded
                 links:
                   - rel: self
@@ -3541,28 +3539,21 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
         '404':
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
-        '502':
-          $ref: '#/components/responses/Error502'
         '503':
           $ref: '#/components/responses/Error503'
-        '504':
-          $ref: '#/components/responses/Error504'
   /products/{productId}/categories:
     get:
       tags:
-        - Categories
+        - Product Categories
+      x-display-order: 2
       summary: List categories assigned to a product
       operationId: getProductCategories
       description: Public published representation by default; view=manage requires owner of the target
@@ -3601,8 +3592,8 @@ paths:
                       created_at: 2026-12-19T12:00:00Z
                       updated_at: 2026-12-19T12:00:00Z
                       shop_id: 59f16047-f943-4ba2-8c98-a6cb436ab45d
-                      name: Narek
-                      slug: example-shop
+                      name: Books
+                      slug: books
                       description: Example description
                     links:
                       - rel: self
@@ -3631,8 +3622,6 @@ paths:
           $ref: '#/components/responses/Error405'
         '406':
           $ref: '#/components/responses/Error406'
-        '429':
-          $ref: '#/components/responses/Error429'
         '500':
           $ref: '#/components/responses/Error500'
         '503':
@@ -3640,8 +3629,9 @@ paths:
   /products/{productId}/categories/{categoryId}:
     put:
       tags:
-        - Categories
-      summary: Assign category to product
+        - Product Categories
+      x-display-order: 1
+      summary: Assign a category to a product
       operationId: putProductCategory
       description: Shop owner only. Both resources must belong to the same shop. Repeating the request has
         the same effect. No body or If-Match required.
@@ -3663,6 +3653,8 @@ paths:
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
+        '406':
+          $ref: '#/components/responses/Error406'
         '409':
           $ref: '#/components/responses/Error409'
         '429':
@@ -3673,8 +3665,9 @@ paths:
           $ref: '#/components/responses/Error503'
     delete:
       tags:
-        - Categories
-      summary: Detach category from product
+        - Product Categories
+      x-display-order: 4
+      summary: Remove a category from a product
       operationId: deleteProductCategory
       description: Shop owner only. Both resources must belong to the same shop. Repeating the request has
         the same effect. No body or If-Match required.
@@ -3696,6 +3689,8 @@ paths:
           $ref: '#/components/responses/Error404'
         '405':
           $ref: '#/components/responses/Error405'
+        '406':
+          $ref: '#/components/responses/Error406'
         '409':
           $ref: '#/components/responses/Error409'
         '429':
@@ -5138,6 +5133,7 @@ components:
       type: object
       properties:
         pointer:
+          description: Field path with zero-based array indexes. Query paths start with /query and / refers to the whole body.
           type: string
           minLength: 1
           maxLength: 250
@@ -5183,7 +5179,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProblemFieldError'
-          minItems: 0
+          minItems: 1
+          maxItems: 20
       required:
         - type
         - title
@@ -5801,7 +5798,7 @@ components:
       schema:
         type: string
         format: uuid
-      description: Identifier of the shop resource.
+      description: Copy data.id from Create a shop or List my shops.
     productId:
       name: productId
       in: path
@@ -5866,8 +5863,7 @@ components:
         type: string
         minLength: 1
         maxLength: 300
-      description: Strong ETag of current writable representation; missing → 428, mismatch → 412.
-      example: '"v1"'
+      description: Copy the quoted ETag from the latest GET of this resource. For shops, designs and catalog resources use view=manage. A missing header returns 428, invalid syntax returns 400 and a stale value returns 412.
     IfNoneMatch:
       name: If-None-Match
       in: header
@@ -5876,8 +5872,7 @@ components:
         type: string
         minLength: 1
         maxLength: 300
-      description: Conditional anonymous GET using current validator; unchanged → 304.
-      example: '"v1"'
+      description: Leave blank for the first request. A malformed value returns 400. A matching ETag returns 304 (unchanged), which Swagger UI may label as an error.
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -6156,7 +6151,7 @@ components:
       schema:
         type: string
       description: Allowed methods for target resource.
-      example: GET, PATCH
+      example: POST
   responses:
     Error400:
       description: Bad Request
@@ -6168,12 +6163,12 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.example.com/problems/bad-request
+            type: urn:online-shop:problem:invalid-json
             title: Bad Request
             status: 400
-            detail: Bad Request.
-            instance: /api/v1/problems/example
-            code: bad-request
+            detail: Send valid JSON with double-quoted keys and no trailing commas.
+            instance: /api/v1/users
+            code: invalid-json
     Error401:
       description: Unauthorized
       headers:
@@ -6186,11 +6181,11 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.example.com/problems/unauthorized
+            type: urn:online-shop:problem:unauthorized
             title: Unauthorized
             status: 401
-            detail: Unauthorized.
-            instance: /api/v1/problems/example
+            detail: A valid access token is required.
+            instance: /api/v1/users/me
             code: unauthorized
     Error403:
       description: Forbidden
@@ -6202,11 +6197,11 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.example.com/problems/forbidden
+            type: urn:online-shop:problem:forbidden
             title: Forbidden
             status: 403
-            detail: Forbidden.
-            instance: /api/v1/problems/example
+            detail: Only the shop owner can manage this catalog.
+            instance: /api/v1/shops/59f16047-f943-4ba2-8c98-a6cb436ab45d/categories
             code: forbidden
     Error404:
       description: Not Found
@@ -6218,11 +6213,11 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.example.com/problems/not-found
+            type: urn:online-shop:problem:not-found
             title: Not Found
             status: 404
-            detail: Not Found.
-            instance: /api/v1/problems/example
+            detail: Route unavailable.
+            instance: /api/v1/unknown
             code: not-found
     Error405:
       description: Method Not Allowed
@@ -6236,11 +6231,11 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.example.com/problems/method-not-allowed
+            type: urn:online-shop:problem:method-not-allowed
             title: Method Not Allowed
             status: 405
-            detail: Method Not Allowed.
-            instance: /api/v1/problems/example
+            detail: Use POST.
+            instance: /api/v1/users
             code: method-not-allowed
     Error406:
       description: Not Acceptable
@@ -6252,11 +6247,11 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.example.com/problems/not-acceptable
+            type: urn:online-shop:problem:not-acceptable
             title: Not Acceptable
             status: 406
-            detail: Not Acceptable.
-            instance: /api/v1/problems/example
+            detail: Set Accept to application/vnd.online-shop.v1+json or */*.
+            instance: /api/v1/
             code: not-acceptable
     Error409:
       description: Conflict
@@ -6268,12 +6263,12 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.example.com/problems/conflict
+            type: urn:online-shop:problem:registration-conflict
             title: Conflict
             status: 409
-            detail: Conflict.
-            instance: /api/v1/problems/example
-            code: conflict
+            detail: Unable to register with these details.
+            instance: /api/v1/users
+            code: registration-conflict
     Error412:
       description: Precondition Failed
       headers:
@@ -6284,12 +6279,28 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.example.com/problems/stale-representation
+            type: urn:online-shop:problem:stale-profile
             title: Precondition Failed
             status: 412
-            detail: Precondition Failed.
-            instance: /api/v1/problems/example
-            code: stale-representation
+            detail: Reload your profile before making changes.
+            instance: /api/v1/users/me
+            code: stale-profile
+    Error413:
+      headers:
+        Cache-Control:
+          $ref: '#/components/headers/CacheControl'
+      description: Payload Too Large
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: urn:online-shop:problem:too-large
+            title: Payload Too Large
+            status: 413
+            detail: The request body must be at most 16 KiB.
+            instance: /api/v1/users
+            code: too-large
     Error415:
       description: Unsupported Media Type
       headers:
@@ -6300,14 +6311,14 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.example.com/problems/unsupported-media-type
+            type: urn:online-shop:problem:unsupported-content
             title: Unsupported Media Type
             status: 415
-            detail: Unsupported Media Type.
-            instance: /api/v1/problems/example
-            code: unsupported-media-type
+            detail: Expected application/json.
+            instance: /api/v1/users
+            code: unsupported-content
     Error422:
-      description: Unprocessable Content
+      description: Unprocessable Entity
       headers:
         Cache-Control:
           $ref: '#/components/headers/CacheControl'
@@ -6316,16 +6327,16 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.example.com/problems/validation-error
-            title: Unprocessable Content
+            type: urn:online-shop:problem:validation-error
+            title: Unprocessable Entity
             status: 422
-            detail: Unprocessable Content.
-            instance: /api/v1/problems/example
+            detail: /password — Use at least 12 characters.
+            instance: /api/v1/users
             code: validation-error
             errors:
-              - pointer: /qty
-                code: invalid-value
-                message: Value does not satisfy the request schema.
+              - pointer: /password
+                code: too-small
+                message: Use at least 12 characters.
     Error428:
       description: Precondition Required
       headers:
@@ -6336,11 +6347,11 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.example.com/problems/precondition-required
+            type: urn:online-shop:problem:precondition-required
             title: Precondition Required
             status: 428
-            detail: Precondition Required.
-            instance: /api/v1/problems/example
+            detail: Supply the ETag from GET /users/me in If-Match.
+            instance: /api/v1/users/me
             code: precondition-required
     Error429:
       description: Too Many Requests
@@ -6354,11 +6365,11 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.example.com/problems/rate-limit
+            type: urn:online-shop:problem:rate-limit
             title: Too Many Requests
             status: 429
-            detail: Too Many Requests.
-            instance: /api/v1/problems/example
+            detail: Try again later.
+            instance: /api/v1/auth/tokens
             code: rate-limit
     Error500:
       description: Internal Server Error
@@ -6370,28 +6381,12 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.example.com/problems/internal-error
+            type: urn:online-shop:problem:internal-error
             title: Internal Server Error
             status: 500
-            detail: Internal Server Error.
-            instance: /api/v1/problems/example
+            detail: Unexpected server error.
+            instance: /api/v1/
             code: internal-error
-    Error502:
-      description: Bad Gateway
-      headers:
-        Cache-Control:
-          $ref: '#/components/headers/CacheControl'
-      content:
-        application/problem+json:
-          schema:
-            $ref: '#/components/schemas/Problem'
-          example:
-            type: https://api.example.com/problems/bad-gateway
-            title: Bad Gateway
-            status: 502
-            detail: Bad Gateway.
-            instance: /api/v1/problems/example
-            code: bad-gateway
     Error503:
       description: Service Unavailable
       headers:
@@ -6404,28 +6399,12 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://api.example.com/problems/service-unavailable
+            type: urn:online-shop:problem:service-unavailable
             title: Service Unavailable
             status: 503
-            detail: Service Unavailable.
-            instance: /api/v1/problems/example
+            detail: The service is temporarily unavailable. Retry after five seconds.
+            instance: /api/v1/
             code: service-unavailable
-    Error504:
-      description: Gateway Timeout
-      headers:
-        Cache-Control:
-          $ref: '#/components/headers/CacheControl'
-      content:
-        application/problem+json:
-          schema:
-            $ref: '#/components/schemas/Problem'
-          example:
-            type: https://api.example.com/problems/gateway-timeout
-            title: Gateway Timeout
-            status: 504
-            detail: Gateway Timeout.
-            instance: /api/v1/problems/example
-            code: gateway-timeout
     NotModified:
       description: Representation unchanged; no response body.
       headers:
