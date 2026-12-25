@@ -1,31 +1,31 @@
 # Backend architecture
 
-[Setup](README.md) · [API reference](Online-Shop-API-Design-Review.md) · [Purchase sequence](Technical-Design.md) · [Database map](database/README.md)
+[Setup](../../README.md) · [API reference](../api/Online-Shop-API-Design-Review.md) · [Purchase sequence](Technical-Design.md) · [Database map](../database/README.md)
 
 The API runs as a modular monolith. One Express process serves the API and Swagger UI. Each module groups its HTTP handlers, use cases, domain rules and persistence adapters. The modules share a PostgreSQL database so a purchase can update several tables atomically.
 
-[![Express request routing through six business modules to Prisma and PostgreSQL](uml/architecture.svg)](uml/architecture.svg)
+[![Express request routing through six business modules to Prisma and PostgreSQL](../diagrams/architecture.svg)](../diagrams/architecture.svg)
 
 Arrows show runtime calls. Express selects a handler for the requested operation. The modules in the middle row are alternatives. A purchase spans multiple requests and transactions.
 
 ## How the application starts
 
-1. [server.ts](src/server.ts) creates one Prisma client, connects and checks that it can read users. It starts the loopback listener and closes the server before disconnecting on shutdown.
-2. [bootstrap.ts](src/bootstrap.ts) constructs repositories and shared services, injects them into use cases, and supplies controllers to the app.
-3. [app.ts](src/app.ts) mounts Swagger and health separately from the API router. The router handles media negotiation, common request checks, discovery, identity endpoints and the five other module routers. [Problem Details](src/shared/http/problem.ts) handles errors.
+1. [server.ts](../../src/server.ts) creates one Prisma client, connects and checks that it can read users. It starts the loopback listener and closes the server before disconnecting on shutdown.
+2. [bootstrap.ts](../../src/bootstrap.ts) constructs repositories and shared services, injects them into use cases, and supplies controllers to the app.
+3. [app.ts](../../src/app.ts) mounts Swagger and health separately from the API router. The router handles media negotiation, common request checks, discovery, identity endpoints and the five other module routers. [Problem Details](../../src/shared/http/problem.ts) handles errors.
 
 ## Where modules meet
 
 | Module | Responsibility | Connection to other modules |
 |---|---|---|
-| [Identity](src/modules/identity/) | Accounts, profiles, tokens | Registration creates a cart. Protected routes use `GetCurrentUser`. Closure checks shops and outstanding orders. |
-| [Shops](src/modules/shops/) | Ownership, publication, design | Shop status controls catalog visibility. Unresolved sales prevent archival. |
-| [Catalog](src/modules/catalog/) | Products, categories, variants | A variant supplies the current price and stock for cart lines. Its shop determines fulfillment. |
-| [Cart](src/modules/cart/) | Current offers and quantities | Cart reads and checkout share the [CartVersion](src/modules/cart/application/cart-version.ts) contract and [CartDigest](src/modules/cart/infrastructure/cart-digest.ts) implementation. |
-| [Orders](src/modules/orders/) | Checkout, history, fulfillment | Checkout snapshots selected cart lines. Sellers advance their own shop orders once payment succeeds. |
-| [Payments](src/modules/payments/) | Local payment attempts | Reads the saved order amount, checks current offers and updates inventory and payment state together. |
+| [Identity](../../src/modules/identity) | Accounts, profiles, tokens | Registration creates a cart. Protected routes use `GetCurrentUser`. Closure checks shops and outstanding orders. |
+| [Shops](../../src/modules/shops) | Ownership, publication, design | Shop status controls catalog visibility. Unresolved sales prevent archival. |
+| [Catalog](../../src/modules/catalog) | Products, categories, variants | A variant supplies the current price and stock for cart lines. Its shop determines fulfillment. |
+| [Cart](../../src/modules/cart) | Current offers and quantities | Cart reads and checkout share the [CartVersion](../../src/modules/cart/application/cart-version.ts) contract and [CartDigest](../../src/modules/cart/infrastructure/cart-digest.ts) implementation. |
+| [Orders](../../src/modules/orders) | Checkout, history, fulfillment | Checkout snapshots selected cart lines. Sellers advance their own shop orders once payment succeeds. |
+| [Payments](../../src/modules/payments) | Local payment attempts | Reads the saved order amount, checks current offers and updates inventory and payment state together. |
 
-These are business relationships. For example, payment uses its own transaction adapter to access the order and stock rows. It never calls the catalog or order controller. Checkout and payment reuse [offer locking](src/shared/infrastructure/lock-offers.ts) and [purchase replay](src/shared/infrastructure/purchase-replay.ts). Both history readers use [PurchaseHistory](src/shared/infrastructure/purchase-history.ts).
+These are business relationships. For example, payment uses its own transaction adapter to access the order and stock rows. It never calls the catalog or order controller. Checkout and payment reuse [offer locking](../../src/shared/infrastructure/lock-offers.ts) and [purchase replay](../../src/shared/infrastructure/purchase-replay.ts). Both history readers use [PurchaseHistory](../../src/shared/infrastructure/purchase-history.ts).
 
 ## Follow a checkout request
 
@@ -46,12 +46,12 @@ flowchart TD
 
 Solid arrows show usage. Dashed arrows point from concrete adapters to the interfaces they implement.
 
-1. **HTTP** — [order routes](src/modules/orders/http/order-routes.ts) authenticate the caller and require a key. [OrderController](src/modules/orders/http/order-controller.ts) validates the body and maps `cart_version` and `item_ids` to application fields.
-2. **Application** — [Checkout](src/modules/orders/application/checkout.ts) asks the store to run a callback with a locked cart. It checks the version, groups items by shop and calculates totals. It can return a business conflict before placing an order.
-3. **Infrastructure** — [PrismaCheckout](src/modules/orders/infrastructure/prisma-checkout.ts) opens the transaction, handles retries, locks rows and supplies the callback with a `place` operation on the same connection.
-4. **Response** — the controller maps a conflict to 409 or returns 201 with a Location and the [order representation](src/modules/orders/http/order-response.ts).
+1. **HTTP** — [order routes](../../src/modules/orders/http/order-routes.ts) authenticate the caller and require a key. [OrderController](../../src/modules/orders/http/order-controller.ts) validates the body and maps `cart_version` and `item_ids` to application fields.
+2. **Application** — [Checkout](../../src/modules/orders/application/checkout.ts) asks the store to run a callback with a locked cart. It checks the version, groups items by shop and calculates totals. It can return a business conflict before placing an order.
+3. **Infrastructure** — [PrismaCheckout](../../src/modules/orders/infrastructure/prisma-checkout.ts) opens the transaction, handles retries, locks rows and supplies the callback with a `place` operation on the same connection.
+4. **Response** — the controller maps a conflict to 409 or returns 201 with a Location and the [order representation](../../src/modules/orders/http/order-response.ts).
 
-**Domain rules** stay independent of HTTP and persistence. For example, [order.ts](src/modules/orders/domain/order.ts) calculates aggregate progress and the next allowed fulfillment step. [AdvanceFulfillment](src/modules/orders/application/advance-fulfillment.ts) applies those rules to the locked record.
+**Domain rules** stay independent of HTTP and persistence. For example, [order.ts](../../src/modules/orders/domain/order.ts) calculates aggregate progress and the next allowed fulfillment step. [AdvanceFulfillment](../../src/modules/orders/application/advance-fulfillment.ts) applies those rules to the locked record.
 
 ## Module behavior
 
@@ -110,4 +110,4 @@ Buyer history is scoped to the authenticated user. Merchant history is scoped to
 5. On simulated success, reduce stock, record a `succeeded` attempt and mark the order `paid`. On a simulated decline, record a `failed` attempt and leave the order `unpaid`. An unexpected database error rolls back the entire transaction.
 6. Store the replay result in the same transaction. After commit, respond with HTTP 201 and the created Payment. A new attempt requires a new key.
 
-See [transaction outcomes](Technical-Design.md) for retry windows and [PostgreSQL](database/README.md) for constraints and triggers.
+See [transaction outcomes](Technical-Design.md) for retry windows and [PostgreSQL](../database/README.md) for constraints and triggers.

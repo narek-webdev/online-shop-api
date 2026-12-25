@@ -1,6 +1,6 @@
 # PostgreSQL data model
 
-[Architecture](../Backend-Architecture.md) · [Purchase sequence](../Technical-Design.md) · [Prisma models](../prisma/schema.prisma) · [SQL reference](schema.sql)
+[Architecture](../architecture/Backend-Architecture.md) · [Purchase sequence](../architecture/Technical-Design.md) · [Prisma models](../../prisma/schema.prisma) · [SQL reference](schema.sql)
 
 ## Relationships
 
@@ -34,7 +34,7 @@ The [original column diagram](erd.png) and its [Graphviz source](erd.dot) cover 
 
 ## Schema changes
 
-Run `npm run db:deploy` against the configured database. The [migration history](../prisma/migrations/) starts with the commerce schema, then adds `auth_sessions`, `cart_additions` and `purchase_replays`. Keep applied migrations intact. Use [schema.sql](schema.sql) as a standalone reference only. Never apply it on top of migrations.
+Run `npm run db:deploy` against the configured database. The [migration history](../../prisma/migrations) starts with the commerce schema, then adds `auth_sessions`, `cart_additions` and `purchase_replays`. Keep applied migrations intact. Use [schema.sql](schema.sql) as a standalone reference only. Never apply it on top of migrations.
 
 ## Schema conventions
 

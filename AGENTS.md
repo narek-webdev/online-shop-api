@@ -57,11 +57,11 @@ Follow the existing registration flow from [UserController](src/modules/identity
 
 ## Data integrity
 
-- Reuse the shared Prisma client. Preserve PostgreSQL constraints, triggers and indexes in new migrations. Never rewrite applied migrations or run `database/schema.sql` on a migrated database.
+- Reuse the shared Prisma client. Preserve PostgreSQL constraints, triggers and indexes in new migrations. Never rewrite applied migrations or run `docs/database/schema.sql` on a migrated database.
 - Derive identity from authentication. Check ownership and nested resource IDs on every request. Link products and categories within the same shop through `product_categories`.
 - Use integer USD cents. Calculate prices and totals on the server. Check numeric bounds before converting Prisma BigInt values to JSON numbers.
 - Create the user and cart atomically. Checkout creates one Order, one ShopOrder per shop and immutable OrderItem snapshots. Leave inventory unchanged at checkout.
 - Decrement inventory only upon successful simulated payment. Use one transaction and one connection for locks, payment records, order state and stock changes. Preserve `Idempotency-Key` replay semantics.
 - Keep real payment integrations, cancellations, returns and refunds out of scope.
 
-For details, see [Backend Architecture](Backend-Architecture.md), [Technical Design](Technical-Design.md) and [PostgreSQL](database/README.md).
+For details, see [Backend Architecture](docs/architecture/Backend-Architecture.md), [Technical Design](docs/architecture/Technical-Design.md) and [PostgreSQL](docs/database/README.md).

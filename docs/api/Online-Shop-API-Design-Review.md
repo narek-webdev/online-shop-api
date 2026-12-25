@@ -1,6 +1,6 @@
 # Online Shop API reference
 
-The local base URL is `http://127.0.0.1:3000/api/v1`. All paths below are relative to that base. The 53 operations cover 30 paths. Use [Swagger UI](http://127.0.0.1:3000/) for manual requests or [the YAML contract](openapi.yaml) for exact schemas. The static preview disables request submission.
+The local base URL is `http://127.0.0.1:3000/api/v1`. All paths below are relative to that base. The 53 operations cover 30 paths. Use [Swagger UI](http://127.0.0.1:3000/) for manual requests or [the YAML contract](https://github.com/narek-webdev/online-shop-api/blob/main/openapi.yaml) for exact schemas. The static preview disables request submission.
 
 [Access](#access) · [HTTP conventions](#http-conventions) · [Resources](#resources) · [Endpoint inventory](#endpoint-inventory) · [Design rationale](#design-rationale)
 

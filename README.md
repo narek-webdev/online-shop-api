@@ -1,23 +1,76 @@
 # Online Shop API
 
-A buyer can check out items from several shops in one order. Each seller fulfills only their share. Checkout saves prices and quantities. Stock changes only when the simulated payment succeeds for the entire order.
+**A multi-vendor REST API for buying from several shops in one checkout.** Each seller fulfills their share independently. A successful simulated payment updates stock across all shops in a single PostgreSQL transaction.
 
-**Node.js · Express 5 · TypeScript · Prisma 6 · PostgreSQL**
+![Node.js](https://img.shields.io/badge/Node.js-22.12%2B-317542?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5-303846?logo=express&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-6-344766?logo=prisma&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1.1-176b61?logo=swagger&logoColor=white)
 
-One backend, six business modules, 53 API operations across 30 paths. Swagger UI is the manual client.
+[**Browse Swagger UI ↗**](https://narek-webdev.github.io/online-shop-api/) · [Run locally](#first-setup) · [Architecture](#system-architecture) · [Database ERD](docs/database/README.md#relationships) · [API reference](docs/api/Online-Shop-API-Design-Review.md)
 
-[![Requests pass through Express to six modules that share Prisma and PostgreSQL](uml/architecture.svg)](Backend-Architecture.md)
+| API operations | Resource paths | Business modules | Application tables |
+|:---:|:---:|:---:|:---:|
+| **53** | **30** | **6** | **16** |
+
+The hosted Swagger preview is read-only. [Run the API locally](#first-setup) to send requests, sign in and simulate payments.
+
+## What happens during a purchase?
+
+A buyer selects two shirts from one shop and a book from another. A cap stays in the cart.
+
+1. **Cart** — the buyer reviews current prices and availability. The cart version captures the full set of lines.
+2. **Checkout** — the server saves one order, two shop orders and the selected item snapshots. Stock is still available to other buyers.
+3. **Payment** — the server checks stock again. If only one shirt remains, neither shop loses inventory. On success, both shops’ stock changes commit together.
+4. **Fulfillment** — each seller advances their own shipment. The buyer sees `partially_completed` after the first delivery and `completed` after the second.
+
+[Follow the transaction sequence](docs/architecture/Technical-Design.md) · [Try the buyer and seller walkthrough](docs/guides/Swagger-Guide.md)
+
+## System architecture
+
+One Express application runs six modules. Identity handles accounts and rotating tokens. Shops and Catalog manage storefront settings, categories and variants. Cart, Orders and Payments coordinate purchases through a shared PostgreSQL database.
+
+[![Requests pass through Express to six modules that share Prisma and PostgreSQL](docs/diagrams/architecture.svg)](docs/architecture/Backend-Architecture.md)
+
+[Explore the UML diagrams ↗](https://narek-webdev.github.io/online-shop-api/uml/) · [Trace a checkout in the code](docs/architecture/Backend-Architecture.md#follow-a-checkout-request)
+
+## Engineering decisions
+
+| Decision | Why it matters |
+|---|---|
+| Modular monolith | One database transaction can cover multiple shops. The modules deploy together and share the database schema. |
+| Constructor injection | [Bootstrap](src/bootstrap.ts) supplies repositories and the payment simulator. Use cases depend on narrow interfaces. |
+| Integer USD cents | The server calculates totals with bigint arithmetic and checks bounds before returning JSON numbers. |
+| Immutable order items | A later change to a title, price or variant leaves the purchase history intact. |
+| Ordered locks and a unique index | [Payment](src/modules/payments/infrastructure/prisma-payment-repository.ts) locks inventory before updating it. PostgreSQL allows only one successful attempt per order. |
+| Separate concurrency controls | ETags protect edits, cart versions detect stale checkout data and idempotency keys allow a client to retry a lost response. |
+
+## Project structure
+
+```text
+src/
+  server.ts       HTTP and database lifecycle
+  bootstrap.ts    Dependency construction
+  app.ts          Express middleware and routing
+  modules/        identity, shops, catalog, cart, orders, payments
+  shared/         HTTP conventions, pagination and transaction helpers
+prisma/           Data model and migration history
+docs/             Architecture, database, diagrams, API guides and site assets
+openapi.yaml      Full API contract
+```
 
 ## Documentation
 
 | I want to… | Start here |
 |---|---|
-| Understand how the modules connect | [Backend architecture](Backend-Architecture.md) · [Full-size map](uml/architecture.svg) |
-| Follow a purchase across two shops | [Worked example, transactions and state changes](Technical-Design.md) |
-| Send requests as a buyer and seller | [Swagger walkthrough](Swagger-Guide.md) |
-| Look up a route, header or permission | [API reference](Online-Shop-API-Design-Review.md) · [OpenAPI 3.1.1](openapi.yaml) |
-| Trace tables, keys and constraints | [Database relationships](database/README.md) · [Prisma schema](prisma/schema.prisma) |
-| Change the backend or publish the reference | [Repository conventions](AGENTS.md) · [Static documentation](Static-Docs.md) |
+| Understand how the modules connect | [Backend architecture](docs/architecture/Backend-Architecture.md) · [Full-size map](docs/diagrams/architecture.svg) |
+| Follow a purchase across two shops | [Worked example, transactions and state changes](docs/architecture/Technical-Design.md) |
+| Send requests as a buyer and seller | [Swagger walkthrough](docs/guides/Swagger-Guide.md) |
+| Look up a route, header or permission | [API reference](docs/api/Online-Shop-API-Design-Review.md) · [OpenAPI 3.1.1](openapi.yaml) |
+| Trace tables, keys and constraints | [Database relationships](docs/database/README.md) · [Prisma schema](prisma/schema.prisma) |
+| Change the backend or publish the reference | [Repository conventions](AGENTS.md) · [Static documentation](docs/guides/Static-Docs.md) |
 
 ## First setup
 
@@ -41,7 +94,7 @@ npm run db:generate
 npm run db:deploy
 ```
 
-Use migrations for all schema changes. Never run `database/schema.sql` on a migrated database.
+Use migrations for all schema changes. Never run `docs/database/schema.sql` on a migrated database.
 
 **3. Start development.** If you started the standalone database helper, stop it with Ctrl+C first. Leave external PostgreSQL running.
 

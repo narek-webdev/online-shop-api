@@ -1,6 +1,6 @@
 # From cart to delivery
 
-[Architecture](Backend-Architecture.md) · [Swagger walkthrough](Swagger-Guide.md) · [Database constraints](database/README.md)
+[Architecture](Backend-Architecture.md) · [Swagger walkthrough](../guides/Swagger-Guide.md) · [Database constraints](../database/README.md)
 
 ## One checkout across two shops
 
@@ -61,7 +61,7 @@ sequenceDiagram
 | `cart_version` | The buyer’s view of the whole cart at checkout | Read `data.version` from `GET /users/me/cart`. Even a change to an unselected line can invalidate the version. |
 | `Idempotency-Key` | A single logical write across retries | Generate a distinct key for each addition, checkout or payment attempt. Preserve it if the response is lost. |
 
-[Checkout](src/modules/orders/application/checkout.ts) accepts 1–100 distinct cart item IDs. The version covers cart ID, sorted line IDs, variant IDs, quantities, current prices and availability. The server checks selected lines and sums amounts with bigint arithmetic before conversion to safe JSON integers.
+[Checkout](../../src/modules/orders/application/checkout.ts) accepts 1–100 distinct cart item IDs. The version covers cart ID, sorted line IDs, variant IDs, quantities, current prices and availability. The server checks selected lines and sums amounts with bigint arithmetic before conversion to safe JSON integers.
 
 ## What happens on retry
 
@@ -79,7 +79,7 @@ sequenceDiagram
 
 ## Payment and inventory
 
-[PayOrder](src/modules/payments/application/pay-order.ts) checks the paid state before invoking the simulator. The [payment repository](src/modules/payments/infrastructure/prisma-payment-repository.ts) locks the buyer’s order, sums required quantities per variant and locks shops, products and variants in that order. Checkout uses shared variant locks. Payment uses exclusive row locks on variants. Both acquire locks in ID order within each group.
+[PayOrder](../../src/modules/payments/application/pay-order.ts) checks the paid state before invoking the simulator. The [payment repository](../../src/modules/payments/infrastructure/prisma-payment-repository.ts) locks the buyer’s order, sums required quantities per variant and locks shops, products and variants in that order. Checkout uses shared variant locks. Payment uses exclusive row locks on variants. Both acquire locks in ID order within each group.
 
 | New request outcome | HTTP | Payment row | Order and inventory |
 |---|---|---|---|
@@ -100,7 +100,7 @@ flowchart LR
     style E fill:#dcf4f0,stroke:#066960,color:#135248
 ```
 
-The [aggregate function](src/modules/orders/domain/order.ts) derives the buyer’s order status independently of payment.
+The [aggregate function](../../src/modules/orders/domain/order.ts) derives the buyer’s order status independently of payment.
 
 | Shop order states | Buyer sees |
 |---|---|

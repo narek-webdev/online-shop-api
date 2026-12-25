@@ -38,13 +38,13 @@ export function swaggerRoutes() {
     '5. For checkout, copy **data.version** from the cart into **cart_version** and select cart item IDs. All amounts are in USD cents.',
     'For errors, check **code**, **detail** and **errors[].pointer**. Select an example under a response status to see common causes.',
   ].join('\n\n');
-  const html = readFileSync('index.html', 'utf8').replace('data-mode="preview"', 'data-mode="live"');
+  const html = readFileSync('docs/site/index.html', 'utf8').replace('data-mode="preview"', 'data-mode="live"');
 
-  router.use('/assets', serveStatic(resolve('assets')));
-  router.use('/uml', serveStatic(resolve('uml')));
-  for (const file of ['openapi.yaml', 'Online-Shop-API-Design-Review.md']) {
-    router.get('/' + file, (_req, res) => res.sendFile(resolve(file)));
-  }
+  router.use('/assets', serveStatic(resolve('docs/site/assets')));
+  router.use('/uml', serveStatic(resolve('docs/diagrams')));
+  router.get('/openapi.yaml', (_req, res) => res.sendFile(resolve('openapi.yaml')));
+  router.get('/Online-Shop-API-Design-Review.md', (_req, res) =>
+    res.sendFile(resolve('docs/api/Online-Shop-API-Design-Review.md')));
   router.get('/live.json', (_req, res) => res.json(spec));
   router.get(['/', '/index.html', '/docs'], (req, res) => {
     if (req.path === '/docs/') return res.redirect('/docs');

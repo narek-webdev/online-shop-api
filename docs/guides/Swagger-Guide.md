@@ -1,6 +1,6 @@
 # Swagger UI walkthrough
 
-[Setup](README.md) · [API reference](Online-Shop-API-Design-Review.md) · [Purchase flow](Technical-Design.md)
+[Setup](../../README.md) · [API reference](../api/Online-Shop-API-Design-Review.md) · [Purchase flow](../architecture/Technical-Design.md)
 
 Use the [local server](http://127.0.0.1:3000/) with migrations applied. All paths below are relative to `/api/v1`. For a complete purchase, keep two browser tabs open. Register the seller in one and a buyer with a different email in the other. Each tab keeps its own authorization until reload.
 
